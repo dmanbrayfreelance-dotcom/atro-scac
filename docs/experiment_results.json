@@ -1,0 +1,1276 @@
+{
+  "metrics": {
+    "tp": 6,
+    "tn": 4,
+    "fp": 0,
+    "fn": 1,
+    "accuracy": 0.9090909090909091,
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "f1": 0.923076923076923,
+    "total_time_ms": 288.3115995209664,
+    "avg_time_ms": 26.210145410996947
+  },
+  "contracts": [
+    {
+      "name": "ROI_Transfer_Ownership",
+      "ground_truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "max_risk": 94,
+      "classification": "TP (True Positive)",
+      "time_ms": 54.88,
+      "functions": [
+        {
+          "name": "invest",
+          "signature": "invest()",
+          "verdict": "VULNERABLE",
+          "risk_score": 71,
+          "severity": "Medium",
+          "sim_orig": 0.632,
+          "sim_patch": 0.7463,
+          "gain": 0.1143,
+          "pruning": {
+            "removed_emits": [
+              "emit Invested(msg.sender, msg.value);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.value > 0, \"Zero deposit\");",
+                "condition": "msg.value > 0",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "HighYieldROIInvestment",
+            "function_name": "invest",
+            "signature": "invest()",
+            "start_line": 24,
+            "end_line": 30,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "totalInvested"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "transferOwnership",
+          "signature": "transferOwnership(address)",
+          "verdict": "VULNERABLE",
+          "risk_score": 94,
+          "severity": "Critical",
+          "sim_orig": 0.6403,
+          "sim_patch": 0.9399,
+          "gain": 0.2996,
+          "pruning": {
+            "removed_emits": [
+              "emit OwnershipTransferred(msg.sender, newOwner);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(newOwner != address(0), \"Invalid new owner\");",
+                "condition": "newOwner != address(0)",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "HighYieldROIInvestment",
+            "function_name": "transferOwnership",
+            "signature": "transferOwnership(address)",
+            "start_line": 36,
+            "end_line": 40,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "owner"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "claimRewards",
+          "signature": "claimRewards()",
+          "verdict": "VULNERABLE",
+          "risk_score": 70,
+          "severity": "Medium",
+          "sim_orig": 0.6181,
+          "sim_patch": 0.6743,
+          "gain": 0.0562,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(elapsed > 0, \"Too early\");",
+                "condition": "elapsed > 0",
+                "if_node_id": 2,
+                "revert_node_id": 3,
+                "endif_node_id": 4,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "HighYieldROIInvestment",
+            "function_name": "claimRewards",
+            "signature": "claimRewards()",
+            "start_line": 42,
+            "end_line": 48,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "elapsed",
+              "reward"
+            ],
+            "external_calls": [
+              ".transfer("
+            ]
+          },
+          "remediation": "onlyFeeToSetter"
+        }
+      ]
+    },
+    {
+      "name": "Transfer_Any_ERC20",
+      "ground_truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "max_risk": 88,
+      "classification": "TP (True Positive)",
+      "time_ms": 21.86,
+      "functions": [
+        {
+          "name": "transferAnyERC20Token",
+          "signature": "transferAnyERC20Token(address,address,uint256)",
+          "verdict": "VULNERABLE",
+          "risk_score": 88,
+          "severity": "Critical",
+          "sim_orig": 0.5018,
+          "sim_patch": 0.7852,
+          "gain": 0.2834,
+          "pruning": {
+            "removed_emits": [
+              "emit RescuedTokens(tokenAddress, to, amount);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": []
+          },
+          "localization": {
+            "contract_name": "LiquidityPoolManager",
+            "function_name": "transferAnyERC20Token",
+            "signature": "transferAnyERC20Token(address,address,uint256)",
+            "start_line": 29,
+            "end_line": 33,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [],
+            "external_calls": [
+              ".transfer(",
+              "IERC20("
+            ]
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "setAdmin",
+          "signature": "setAdmin(address)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9104,
+          "sim_patch": 0.6094,
+          "gain": -0.301,
+          "pruning": {
+            "removed_emits": [
+              "emit AdminChanged(msg.sender, newAdmin);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == admin, \"Only admin\");",
+                "condition": "msg.sender == admin",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "LiquidityPoolManager",
+            "function_name": "setAdmin",
+            "signature": "setAdmin(address)",
+            "start_line": 35,
+            "end_line": 39,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "admin"
+            ],
+            "external_calls": []
+          },
+          "remediation": "requiresAuth"
+        }
+      ]
+    },
+    {
+      "name": "Unprotected_Withdraw",
+      "ground_truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "max_risk": 91,
+      "classification": "TP (True Positive)",
+      "time_ms": 18.41,
+      "functions": [
+        {
+          "name": "withdraw",
+          "signature": "withdraw(uint256)",
+          "verdict": "VULNERABLE",
+          "risk_score": 91,
+          "severity": "Critical",
+          "sim_orig": 0.6542,
+          "sim_patch": 0.8427,
+          "gain": 0.1885,
+          "pruning": {
+            "removed_emits": [
+              "emit Withdrawal(msg.sender, amount);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(amount <= address(this).balance, \"Insufficient balance\");",
+                "condition": "amount <= address(this).balance",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "StakingTreasury",
+            "function_name": "withdraw",
+            "signature": "withdraw(uint256)",
+            "start_line": 30,
+            "end_line": 35,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "totalReserve"
+            ],
+            "external_calls": [
+              ".transfer("
+            ]
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "setOwner",
+          "signature": "setOwner(address)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9433,
+          "sim_patch": 0.6317,
+          "gain": -0.3116,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Caller is not owner\");",
+                "condition": "msg.sender == owner",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "StakingTreasury",
+            "function_name": "setOwner",
+            "signature": "setOwner(address)",
+            "start_line": 37,
+            "end_line": 40,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "owner"
+            ],
+            "external_calls": []
+          },
+          "remediation": "requiresAuth"
+        }
+      ]
+    },
+    {
+      "name": "Safe_Ownable_Vault",
+      "ground_truth": "SAFE",
+      "predicted": "SAFE",
+      "max_risk": 0,
+      "classification": "TN (True Negative)",
+      "time_ms": 22.17,
+      "functions": [
+        {
+          "name": "transferOwnership",
+          "signature": "transferOwnership(address)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9449,
+          "sim_patch": 0.7132,
+          "gain": -0.2317,
+          "pruning": {
+            "removed_emits": [
+              "emit OwnershipTransferred(owner, newOwner);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Ownable: caller is not the owner\")",
+                "condition": "msg.sender == owner, \"Ownable: caller is not the owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(newOwner != address(0), \"Ownable: new owner is the zero address\");",
+                "condition": "newOwner != address(0)",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "SafeOwnableVault",
+            "function_name": "transferOwnership",
+            "signature": "transferOwnership(address)",
+            "start_line": 32,
+            "end_line": 36,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "owner"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "withdraw",
+          "signature": "withdraw(uint256)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9594,
+          "sim_patch": 0.7202,
+          "gain": -0.2392,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Ownable: caller is not the owner\")",
+                "condition": "msg.sender == owner, \"Ownable: caller is not the owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(amount <= address(this).balance, \"Insufficient balance\");",
+                "condition": "amount <= address(this).balance",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "SafeOwnableVault",
+            "function_name": "withdraw",
+            "signature": "withdraw(uint256)",
+            "start_line": 38,
+            "end_line": 41,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [],
+            "external_calls": [
+              ".transfer("
+            ]
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "setFee",
+          "signature": "setFee(uint256)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9619,
+          "sim_patch": 0.726,
+          "gain": -0.2359,
+          "pruning": {
+            "removed_emits": [
+              "emit FeeUpdated(_fee);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Ownable: caller is not the owner\")",
+                "condition": "msg.sender == owner, \"Ownable: caller is not the owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(_fee <= 1000, \"Fee too high\");",
+                "condition": "_fee <= 1000",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "SafeOwnableVault",
+            "function_name": "setFee",
+            "signature": "setFee(uint256)",
+            "start_line": 43,
+            "end_line": 47,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "protocolFee"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyFeeToSetter"
+        },
+        {
+          "name": "pause",
+          "signature": "pause()",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9272,
+          "sim_patch": 0.6231,
+          "gain": -0.3041,
+          "pruning": {
+            "removed_emits": [
+              "emit Paused(true);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Ownable: caller is not the owner\")",
+                "condition": "msg.sender == owner, \"Ownable: caller is not the owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "SafeOwnableVault",
+            "function_name": "pause",
+            "signature": "pause()",
+            "start_line": 49,
+            "end_line": 52,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "paused"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyOwner"
+        }
+      ]
+    },
+    {
+      "name": "Safe_Access_Control_Token",
+      "ground_truth": "SAFE",
+      "predicted": "SAFE",
+      "max_risk": 0,
+      "classification": "TN (True Negative)",
+      "time_ms": 18.16,
+      "functions": [
+        {
+          "name": "mint",
+          "signature": "mint(address,uint256)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.6646,
+          "sim_patch": 0.5113,
+          "gain": -0.1533,
+          "pruning": {
+            "removed_emits": [
+              "emit Transfer(address(0), to, amount);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyRole(MINTER_ROLE)"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(hasRole(role, msg.sender), \"AccessControl: sender must have role\")",
+                "condition": "hasRole(role, msg.sender",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(to != address(0), \"ERC20: mint to the zero address\");",
+                "condition": "to != address(0)",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "SafeAccessControlToken",
+            "function_name": "mint",
+            "signature": "mint(address,uint256)",
+            "start_line": 37,
+            "end_line": 42,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "totalSupply"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyRole"
+        },
+        {
+          "name": "setRole",
+          "signature": "setRole(bytes32,address)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.6274,
+          "sim_patch": 0.4705,
+          "gain": -0.1569,
+          "pruning": {
+            "removed_emits": [
+              "emit RoleGranted(role, account, msg.sender);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyRole(DEFAULT_ADMIN_ROLE)"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(hasRole(role, msg.sender), \"AccessControl: sender must have role\")",
+                "condition": "hasRole(role, msg.sender",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(account != address(0), \"Invalid account\");",
+                "condition": "account != address(0)",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "SafeAccessControlToken",
+            "function_name": "setRole",
+            "signature": "setRole(bytes32,address)",
+            "start_line": 44,
+            "end_line": 48,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [],
+            "external_calls": []
+          },
+          "remediation": "onlyAdmin"
+        }
+      ]
+    },
+    {
+      "name": "Missing_Msg_Sender_Check",
+      "ground_truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "max_risk": 94,
+      "classification": "TP (True Positive)",
+      "time_ms": 11.46,
+      "functions": [
+        {
+          "name": "transferOwnership",
+          "signature": "transferOwnership(address)",
+          "verdict": "VULNERABLE",
+          "risk_score": 94,
+          "severity": "Critical",
+          "sim_orig": 0.6397,
+          "sim_patch": 0.9393,
+          "gain": 0.2996,
+          "pruning": {
+            "removed_emits": [
+              "emit OwnershipChanged(owner, newOwner);"
+            ],
+            "removed_noise": [],
+            "reconnected_edges": 1
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(newOwner != address(0), \"Zero address not allowed\");",
+                "condition": "newOwner != address(0)",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "OwnershipManager",
+            "function_name": "transferOwnership",
+            "signature": "transferOwnership(address)",
+            "start_line": 13,
+            "end_line": 17,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "owner"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyOwner"
+        }
+      ]
+    },
+    {
+      "name": "Mixed_Escrow_Contract",
+      "ground_truth": "VULNERABLE",
+      "predicted": "SAFE",
+      "max_risk": 15,
+      "classification": "FN (False Negative)",
+      "time_ms": 62.91,
+      "functions": [
+        {
+          "name": "releaseToSeller",
+          "signature": "releaseToSeller()",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.5862,
+          "sim_patch": 0.4849,
+          "gain": -0.1013,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyArbiter"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == arbiter, \"Only arbiter allowed\")",
+                "condition": "msg.sender == arbiter, \"Only arbiter allowed\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(!released, \"Already released\");",
+                "condition": "!released",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              },
+              {
+                "original_statement": "require(ok, \"Release failed\");",
+                "condition": "ok",
+                "if_node_id": 10,
+                "revert_node_id": 11,
+                "endif_node_id": 12,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "MilestoneEscrow",
+            "function_name": "releaseToSeller",
+            "signature": "releaseToSeller()",
+            "start_line": 24,
+            "end_line": 29,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "released"
+            ],
+            "external_calls": [
+              ".call{"
+            ]
+          },
+          "remediation": "onlyFeeToSetter"
+        },
+        {
+          "name": "refundToBuyer",
+          "signature": "refundToBuyer()",
+          "verdict": "LOW_CONFIDENCE",
+          "risk_score": 15,
+          "severity": "Low",
+          "sim_orig": 0.6714,
+          "sim_patch": 0.5849,
+          "gain": -0.0865,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(!released, \"Already released\");",
+                "condition": "!released",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              },
+              {
+                "original_statement": "require(ok, \"Refund failed\");",
+                "condition": "ok",
+                "if_node_id": 7,
+                "revert_node_id": 8,
+                "endif_node_id": 9,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "MilestoneEscrow",
+            "function_name": "refundToBuyer",
+            "signature": "refundToBuyer()",
+            "start_line": 32,
+            "end_line": 37,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "released"
+            ],
+            "external_calls": [
+              ".call{"
+            ]
+          },
+          "remediation": "onlyFeeToSetter"
+        }
+      ]
+    },
+    {
+      "name": "Protected_Inline_If_Revert",
+      "ground_truth": "SAFE",
+      "predicted": "SAFE",
+      "max_risk": 0,
+      "classification": "TN (True Negative)",
+      "time_ms": 20.38,
+      "functions": [
+        {
+          "name": "setQuorumThreshold",
+          "signature": "setQuorumThreshold(uint256)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9186,
+          "sim_patch": 0.6898,
+          "gain": -0.2288,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "if (msg.sender != governor) {\n            revert UnauthorizedCaller(msg.sender);\n        }",
+                "condition": "msg.sender != governor",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "if (newThreshold == 0) {\n            revert InvalidThreshold(newThreshold);\n        }",
+                "condition": "newThreshold == 0",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "GovernanceConfig",
+            "function_name": "setQuorumThreshold",
+            "signature": "setQuorumThreshold(uint256)",
+            "start_line": 17,
+            "end_line": 25,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "quorumThreshold",
+              "newThreshold"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyFeeToSetter"
+        }
+      ]
+    },
+    {
+      "name": "Protected_Modifier_Vault",
+      "ground_truth": "SAFE",
+      "predicted": "SAFE",
+      "max_risk": 0,
+      "classification": "TN (True Negative)",
+      "time_ms": 32.41,
+      "functions": [
+        {
+          "name": "setPaused",
+          "signature": "setPaused(bool)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9125,
+          "sim_patch": 0.6083,
+          "gain": -0.3042,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Not contract owner\")",
+                "condition": "msg.sender == owner, \"Not contract owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "ProtectedVault",
+            "function_name": "setPaused",
+            "signature": "setPaused(bool)",
+            "start_line": 18,
+            "end_line": 20,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "paused"
+            ],
+            "external_calls": []
+          },
+          "remediation": "requiresAuth"
+        },
+        {
+          "name": "transferOwnership",
+          "signature": "transferOwnership(address)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.9341,
+          "sim_patch": 0.7043,
+          "gain": -0.2298,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Not contract owner\")",
+                "condition": "msg.sender == owner, \"Not contract owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(newOwner != address(0), \"Invalid owner\");",
+                "condition": "newOwner != address(0)",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "ProtectedVault",
+            "function_name": "transferOwnership",
+            "signature": "transferOwnership(address)",
+            "start_line": 22,
+            "end_line": 25,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "owner"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyOwner"
+        },
+        {
+          "name": "withdrawFunds",
+          "signature": "withdrawFunds(address,uint256)",
+          "verdict": "SAFE",
+          "risk_score": 0,
+          "severity": "None",
+          "sim_orig": 0.438,
+          "sim_patch": 0.3783,
+          "gain": -0.0597,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [
+              "onlyOwner"
+            ],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(msg.sender == owner, \"Not contract owner\")",
+                "condition": "msg.sender == owner, \"Not contract owner\"",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": true
+              },
+              {
+                "original_statement": "require(!paused, \"Vault paused\");",
+                "condition": "!paused",
+                "if_node_id": 4,
+                "revert_node_id": 5,
+                "endif_node_id": 6,
+                "is_guard": false
+              },
+              {
+                "original_statement": "require(amount <= address(this).balance, \"Insufficient balance\");",
+                "condition": "amount <= address(this).balance",
+                "if_node_id": 7,
+                "revert_node_id": 8,
+                "endif_node_id": 9,
+                "is_guard": false
+              },
+              {
+                "original_statement": "assert(to != address(0));",
+                "condition": "to != address(0)",
+                "if_node_id": 10,
+                "revert_node_id": 11,
+                "endif_node_id": 12,
+                "is_guard": false
+              },
+              {
+                "original_statement": "require(sent, \"Send failed\");",
+                "condition": "sent",
+                "if_node_id": 15,
+                "revert_node_id": 16,
+                "endif_node_id": 17,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "ProtectedVault",
+            "function_name": "withdrawFunds",
+            "signature": "withdrawFunds(address,uint256)",
+            "start_line": 27,
+            "end_line": 33,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [],
+            "external_calls": [
+              ".call{"
+            ]
+          },
+          "remediation": "onlyOwner"
+        }
+      ]
+    },
+    {
+      "name": "Unprotected_Mint_And_Fee",
+      "ground_truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "max_risk": 87,
+      "classification": "TP (True Positive)",
+      "time_ms": 7.77,
+      "functions": [
+        {
+          "name": "mint",
+          "signature": "mint(address,uint256)",
+          "verdict": "VULNERABLE",
+          "risk_score": 87,
+          "severity": "High",
+          "sim_orig": 0.5643,
+          "sim_patch": 0.9446,
+          "gain": 0.3803,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": []
+          },
+          "localization": {
+            "contract_name": "RewardToken",
+            "function_name": "mint",
+            "signature": "mint(address,uint256)",
+            "start_line": 15,
+            "end_line": 18,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "totalSupply"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyRole"
+        },
+        {
+          "name": "setFee",
+          "signature": "setFee(uint256)",
+          "verdict": "VULNERABLE",
+          "risk_score": 78,
+          "severity": "High",
+          "sim_orig": 0.6375,
+          "sim_patch": 0.9371,
+          "gain": 0.2996,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(newFeeBps <= 1000, \"Fee too high\");",
+                "condition": "newFeeBps <= 1000",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "RewardToken",
+            "function_name": "setFee",
+            "signature": "setFee(uint256)",
+            "start_line": 21,
+            "end_line": 24,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [
+              "protocolFeeBps"
+            ],
+            "external_calls": []
+          },
+          "remediation": "onlyFeeToSetter"
+        }
+      ]
+    },
+    {
+      "name": "Unprotected_Treasury_Drain",
+      "ground_truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "max_risk": 73,
+      "classification": "TP (True Positive)",
+      "time_ms": 17.9,
+      "functions": [
+        {
+          "name": "deposit",
+          "signature": "deposit()",
+          "verdict": "VULNERABLE",
+          "risk_score": 73,
+          "severity": "Medium",
+          "sim_orig": 0.4342,
+          "sim_patch": 0.8883,
+          "gain": 0.4541,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": []
+          },
+          "localization": {
+            "contract_name": "CommunityTreasury",
+            "function_name": "deposit",
+            "signature": "deposit()",
+            "start_line": 12,
+            "end_line": 14,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [],
+            "external_calls": []
+          },
+          "remediation": "requiresAuth"
+        },
+        {
+          "name": "withdraw",
+          "signature": "withdraw(address,uint256)",
+          "verdict": "LOW_CONFIDENCE",
+          "risk_score": 15,
+          "severity": "Low",
+          "sim_orig": 0.7496,
+          "sim_patch": 0.6372,
+          "gain": -0.1124,
+          "pruning": {
+            "removed_emits": [],
+            "removed_noise": [],
+            "reconnected_edges": 0
+          },
+          "normalization": {
+            "inlined_modifiers": [],
+            "inlined_calls": [],
+            "ifng_node_groups": [
+              {
+                "original_statement": "require(amount <= address(this).balance, \"Insufficient treasury balance\");",
+                "condition": "amount <= address(this).balance",
+                "if_node_id": 1,
+                "revert_node_id": 2,
+                "endif_node_id": 3,
+                "is_guard": false
+              },
+              {
+                "original_statement": "require(ok, \"Transfer failed\");",
+                "condition": "ok",
+                "if_node_id": 6,
+                "revert_node_id": 7,
+                "endif_node_id": 8,
+                "is_guard": false
+              }
+            ]
+          },
+          "localization": {
+            "contract_name": "CommunityTreasury",
+            "function_name": "withdraw",
+            "signature": "withdraw(address,uint256)",
+            "start_line": 17,
+            "end_line": 21,
+            "missing_guard_location": "Function Entry Block (before state mutation)",
+            "state_writes": [],
+            "external_calls": [
+              ".call{"
+            ]
+          },
+          "remediation": "onlyOwner"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+
+=== PAGE 1 ===
+1  
+ASTRO:Detecting AccessControl Vulnerabilities in Smart 
+Contracts via Graph Similarity Comparison 
+ 
+Abstract 
+Smart contracts are widely used in blockchain applications to manage digital 
+assets and execute decentralized transactions. However, improper 
+implementation of access control mechanisms can allow unauthorized users to 
+access restricted functions, modify contract data, and exploit financial assets. 
+Traditional smart contract vulnerability detection tools primarily rely on 
+predefined rules, vulnerability patterns, and static analysis techniques, which 
+may fail to identify complex access control weaknesses across diverse contract 
+implementations. To address these limitations, this paper proposes an 
+automated smart contract vulnerability detection framework based on graph 
+similarity comparison. The proposed system analyzes Solidity smart contract 
+source code, extracts structural and functional relationships, and represents 
+contract logic using graph-based representations. Graph similarity techniques 
+are employed to compare target contracts with reference patterns derived from 
+audited smart contracts to identifypotentially vulnerable access control 
+mechanisms. Pruning and normalization techniques are incorporatedto reduce 
+irrelevant code structures and handle variations in coding styles, conditional 
+statements, and access modifiers. The system generates vulnerability scores, 
+identifies suspicious functions, and presents detection results through a web-
+based interface. The proposed approach aims to improve vulnerability detection 
+effectiveness, reduce false positives, and support efficient smart contract 
+security auditing. 
+Future enhancements include automated vulnerability localization, severity 
+classification, and intelligent recommendations for secure access control 
+implementation. 
+=== PAGE 2 ===
+2  
+Existing System: 
+Existing smart contract vulnerability detection systems use manual auditing, 
+static analysis, rule-based scanning, and pattern-matching techniques to 
+identify security weaknesses. These approaches inspect source code for 
+predefined vulnerability signatures, access modifiers, suspicious function calls, 
+and unsafe state changes. Although they can detect common issues, they may 
+struggle to identify access control vulnerabilities when the same logic is 
+implemented using different code structures or coding styles. Manual analysis 
+is also time-consuming and requires specialized security knowledge, especially 
+for large and complex smart contracts. 
+Limitations: 
+1. Pattern Dependency: Rule-based detection may miss vulnerabilities when 
+code structures differ from known patterns. 
+2. Structural Variations: Similar access control logic may be implemented 
+in different functions, modifiers, or contract arrangements. 
+3. ManualAuditingEffort:Reviewingcomplexsmartcontractsrequirestimeandsecuritye
+xpertise. 
+4. Limited Relationship Analysis: Conventional approaches may not fully 
+capture relationships among functions, modifiers, and contract elements. 
+5. False Positives: General detection rules may flag safe code patterns and 
+require additional manual verification. 
+=== PAGE 3 ===
+3  
+Proposed System: 
+The proposed system introduces an automated smart contract vulnerability 
+detection approach using graph similarity analysis to identify potential security 
+weaknesses in Solidity smart contracts. The system accepts Solidity source code 
+and extracts important components, including functions, modifiers, variables, 
+and their relationships. These components are converted into graph 
+representations to capture the structural and functional relationships within the 
+contract. Graph pruning and normalization techniques are applied to remove 
+irrelevant elements and standardize code structures. The generated graphs are 
+then compared with reference patterns from audited and known vulnerable 
+smart contracts using graph similarity algorithms. Based on similarity scores, 
+potentially vulnerable functions, particularly those associated with access 
+control weaknesses, are identified. Finally, the system displays vulnerability 
+indicators, similarity scores, and detection results through a web-based 
+interface, helping developers and security auditors analyze smart contract 
+vulnerabilities more efficiently.. 
+Advantages of the Proposed System: 
+1. Graph-Based Analysis: Represents contract structure and relationships for 
+comparison beyond simple pattern matching. 
+2. Improved Vulnerability Identification: Similarity comparison can highlight 
+potential access control weaknesses across differing code structures. 
+3. Efficient Security Review: Identifies suspicious functions and displays 
+findings to support contract auditing. 
+=== PAGE 4 ===
+4  
+Architecture Diagram : 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Software Requirements: 
+    1      Operating System : Windows 10/11 or Linux 
+    2   Programming Language : Python 3.10+ 
+    3   Smart Contract Language : Solidity 
+    4   Backend Framework : Flask / FastAPI 
+    5  Frontend Technologies : HTML, CSS, JavaScript / React.js 
+    6  Libraries & Frameworks : Solidity Parser, Graph Analysis Libraries 
+    7  IDE : Visual Studio Code 
+ 
+Hardware Requirements: 
+    1 Processor : Intel Core i5 or higher 
+    2 RAM : Minimum 8 GB (16 GB         recommended) 
+    3 Hard Disk : Minimum 10 GB free storage space 
+    4 System Type : 64-bit Operating System 
+    5 Monitor : 1366 × 768 resolution or higher 
+ 
+System 
+Architecture 
+Input 
+Solidity
+Contract 
+CodeAnalysi
+s 
+Functions&Mo
+difiers 
+GraphMode
+l 
+Nodes 
+&Relationshi
+ps 
+GraphCompariso
+n 
+SimilarityAnaly
+sis 
+Output 
+RiskScore&
+Findings 
+Analysis Results 
+ 
+SimilarityScore•VulnerableFunction•Access-ControlFinding 
