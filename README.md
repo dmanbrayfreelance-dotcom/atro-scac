@@ -4,7 +4,27 @@ ASTRO is an advanced static analysis framework and full-stack web application de
 
 ---
 
-## 📋 Comprehensive Audit & Research Compliance Summary
+## 🔎 Final Status (2026-12-01): FUNCTIONALLY COMPLETE — REMAINING LIMITATIONS
+
+> This section **supersedes** the summary table below and reports 01–09 wherever they conflict. The "100 % compliance", "98/100" and "~1,830× speedup" claims are **not supported** by evidence.
+
+| Item | Verified finding |
+|---|---|
+| Abstract compliance | **12 / 13 mandatory requirements complete (92 %)**. **R12 PARTIAL:** the abstract lists "Libraries & Frameworks: Solidity Parser"; parsing is done by a **custom lightweight parser** written for this project (functionally covers functions, modifiers, state variables and relationships, all tested), and **no third-party Solidity parser library is installed or used**. Parser limitations: [audit §10.3](audit-reports/ASTRO_END_TO_END_AUDIT.md). |
+| Method | ASTRO two-step comparison: per-function ACFG (pruning, IFNG normalization, modifier/helper inlining) → Hungarian node matching with symmetric normalization, a control-flow order term and guard/caller-scope semantics → Sim_orig vs Sim_patch → paper Eq. 1 voting (α = 0.80) and aggregation. No keyword overrides; `INSUFFICIENT_REFERENCE` / `INCONCLUSIVE` are never counted as SAFE. |
+| Reference DB | 28 entries, each tagged: 9 **verbatim** (OpenZeppelin Contracts v4.9.3, WETH9; source URL + license + audit status), 6 synthetic, 9 paraphrased, 4 known-vulnerable patterns (synthetic). Rebuild: `python backend/storage.py --rebuild-refs`. |
+| Independent results | 19 held-out functions (official held-out #1 + fresh held-out #2): **5/5 vulnerable functions detected, 3 false positives (precision 62.5 %), 16/19 assessed**. Held-out #2 alone: precision 50 %. Small, self-authored data; not comparable to the paper's 78.33 %. |
+| Development benchmark | 31 functions: 9 TP, 0 FP, 15 TN, 0 FN, 24/31 assessed (optimistic: used during design). Original audit edge cases: 9/12 strict passes, 0 wrong verdicts. |
+| Enhancements beyond the paper | Web dashboard + ACFG inspector; explicit not-assessed verdicts; evidence-based risk score; caller-scope data-flow attribute (pull payment vs drain); reference provenance tracking; admin-token-protected reference DB, CORS allow-list. |
+| Tests / run | `python -m pytest tests -q` → **44 passed**. Benchmarks: `python docs/run_audit_experiments.py [--labels test_contracts/labels_heldout2.json]`. Backend: `python backend/main.py`. Frontend dev: `npm --prefix frontend run dev` (auto-connects to `localhost:8000`). Both verified in a real browser. |
+| Known limitations | FPs on user-funds withdrawals sent to arbitrary recipients and on a read-zero-send pattern (held-out #2); some functions unassessed when no counterpart exists; references are few and partly synthetic; regex parser. |
+| Submission readiness | **Ready for college submission as FUNCTIONALLY COMPLETE — REMAINING LIMITATIONS**, with the R12 deviation and the detection limits above disclosed in the report. Not claimed as 100 % compliant. Re-verified 2026-12-01: 44 tests pass, frontend build OK, real-browser end-to-end scan OK. |
+
+Reports: [End-to-end audit](audit-reports/ASTRO_END_TO_END_AUDIT.md) · [Requirements matrix](audit-reports/ABSTRACT_REQUIREMENTS_MATRIX.md) · [IEEE comparison & enhancements](audit-reports/IEEE_COMPARISON_AND_ENHANCEMENTS.md) · [Performance & results](audit-reports/PERFORMANCE_AND_RESULTS.md) · [Completion plan](audit-reports/OPTIMIZED_COMPLETION_PLAN.md)
+
+---
+
+## 📋 Comprehensive Audit & Research Compliance Summary (superseded — see above)
 
 | Evaluation Dimension | Status / Metric | Evidence & Verification Reference |
 |---|---|---|

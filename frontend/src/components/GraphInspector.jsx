@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   MapPin
 } from 'lucide-react';
+import { verdictLabel } from '../verdict';
 
 export default function GraphInspector({ functionResult, onClose }) {
   const [viewMode, setViewMode] = useState('comparison'); // 'comparison', 'patched', 'vulnerable_pattern', 'bipartite_mapping'
@@ -257,10 +258,15 @@ export default function GraphInspector({ functionResult, onClose }) {
                   <ShieldAlert className="w-3.5 h-3.5 text-pink-400" />
                   <span>VULNERABLE ({functionResult.severity_classification || 'Critical'})</span>
                 </span>
-              ) : (
+              ) : functionResult.verdict === 'SAFE' ? (
                 <span className="text-purple-200 flex items-center space-x-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-purple-300" />
                   <span>SAFE</span>
+                </span>
+              ) : (
+                <span className="text-amber-300 flex items-center space-x-1">
+                  <Info className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{verdictLabel(functionResult.verdict).toUpperCase()} (not assessed)</span>
                 </span>
               )}
             </div>

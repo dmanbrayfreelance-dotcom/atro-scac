@@ -1,0 +1,172 @@
+{
+  "contract_level": {
+    "tp": 3,
+    "fp": 1,
+    "tn": 0,
+    "fn": 0,
+    "unassessed": 0,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571
+  },
+  "function_level": {
+    "tp": 3,
+    "fp": 1,
+    "tn": 5,
+    "fn": 0,
+    "unassessed_safe": 2,
+    "unlabelled": 0,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571
+  },
+  "avg_time_ms": 5.293925009027589,
+  "contracts": [
+    {
+      "contract": "test_contracts/heldout/heldout_escrow_variant.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 7.35,
+      "functions": [
+        {
+          "function": "refundDeposit",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9617,
+          "sim_patch": 0.0,
+          "reference": "ref-synth-escrow-refund-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "releasePayment",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.8617,
+          "sim_patch": 0.97,
+          "reference": "ref-synth-escrow-release-01",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/heldout/heldout_proxy_killable.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 3.81,
+      "functions": [
+        {
+          "function": "upgradeTo",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.8176,
+          "sim_patch": 0.9813,
+          "reference": "ref-synth-upgrade-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "kill",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.958,
+          "sim_patch": 0.0,
+          "reference": "ref-synth-destroy-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "unpause",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.84,
+          "sim_patch": 0.0,
+          "reference": "ref-synth-unpause-01",
+          "vote_sum": -1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/heldout/heldout_token_admin.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 6.7,
+      "functions": [
+        {
+          "function": "mint",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.8697,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-mint-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "setFee",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9293,
+          "sim_patch": 0.0,
+          "reference": "ref-defi-setfee-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "withdrawAll",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.7539,
+          "sim_patch": 0.9086,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/heldout/heldout_user_vault.sol",
+      "truth": "SAFE",
+      "predicted": "VULNERABLE",
+      "outcome": "FP",
+      "time_ms": 3.32,
+      "functions": [
+        {
+          "function": "deposit",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE",
+          "predicted": "VULNERABLE",
+          "outcome": "FP",
+          "sim_orig": 0.7002,
+          "sim_patch": 0.9063,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "stake",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        }
+      ]
+    }
+  ]
+}

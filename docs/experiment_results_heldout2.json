@@ -1,0 +1,133 @@
+{
+  "contract_level": {
+    "tp": 2,
+    "fp": 0,
+    "tn": 0,
+    "fn": 0,
+    "unassessed": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "function_level": {
+    "tp": 2,
+    "fp": 2,
+    "tn": 3,
+    "fn": 0,
+    "unassessed_safe": 1,
+    "unlabelled": 0,
+    "precision": 0.5,
+    "recall": 1.0,
+    "f1": 0.6666666666666666
+  },
+  "avg_time_ms": 8.569033321691677,
+  "contracts": [
+    {
+      "contract": "test_contracts/heldout2/heldout2_member_bank.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 12.98,
+      "functions": [
+        {
+          "function": "deposit",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.984,
+          "sim_patch": 0.0,
+          "reference": "ref-real-weth9-deposit",
+          "vote_sum": -1
+        },
+        {
+          "function": "withdrawTo",
+          "truth": "SAFE",
+          "predicted": "VULNERABLE",
+          "outcome": "FP",
+          "sim_orig": 0.7732,
+          "sim_patch": 0.9041,
+          "reference": "ref-synth-withdraw-to-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "sweep",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.6196,
+          "sim_patch": 0.9147,
+          "reference": "ref-safe-rescue-token-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "emergencyWithdraw",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.8074,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": -1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/heldout2/heldout2_rewards_pool.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 7.27,
+      "functions": [
+        {
+          "function": "withdrawRewards",
+          "truth": "SAFE",
+          "predicted": "VULNERABLE",
+          "outcome": "FP",
+          "sim_orig": 0.6409,
+          "sim_patch": 0.8343,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "mintRewards",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.6344,
+          "sim_patch": 0.8931,
+          "reference": "ref-real-oz493-mint",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/heldout2/heldout2_vesting.sol",
+      "truth": "SAFE",
+      "predicted": "INCONCLUSIVE",
+      "outcome": "UNASSESSED",
+      "time_ms": 5.45,
+      "functions": [
+        {
+          "function": "release",
+          "truth": "SAFE",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "UNASSESSED",
+          "sim_orig": 0.5428,
+          "sim_patch": 0.7296,
+          "reference": "ref-synth-escrow-release-01",
+          "vote_sum": 0
+        },
+        {
+          "function": "transferOwnership",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.978,
+          "sim_patch": 0.0,
+          "reference": "ref-solmate-transferOwnership-02",
+          "vote_sum": -1
+        }
+      ]
+    }
+  ]
+}

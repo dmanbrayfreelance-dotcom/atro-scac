@@ -1,0 +1,9 @@
+{
+  "_doc": "Held-out function-level labels written AFTER the P1 similarity/template changes were fixed and BEFORE any run on these files. Never used for design or tuning.",
+  "contracts": {
+    "test_contracts/heldout/heldout_escrow_variant.sol": {"refundDeposit": "SAFE", "releasePayment": "VULNERABLE"},
+    "test_contracts/heldout/heldout_proxy_killable.sol": {"upgradeTo": "VULNERABLE", "kill": "SAFE", "unpause": "SAFE"},
+    "test_contracts/heldout/heldout_token_admin.sol": {"mint": "SAFE", "setFee": "SAFE", "withdrawAll": "VULNERABLE"},
+    "test_contracts/heldout/heldout_user_vault.sol": {"deposit": "SAFE", "withdraw": "SAFE", "stake": "SAFE"}
+  }
+}

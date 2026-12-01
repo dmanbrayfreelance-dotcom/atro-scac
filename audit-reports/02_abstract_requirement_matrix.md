@@ -1,3 +1,5 @@
+> **Superseded (2026-12-01):** several conclusions in this report are contradicted by measured evidence. See [ASTRO_END_TO_END_AUDIT.md](ASTRO_END_TO_END_AUDIT.md) and the four companion reports.
+
 # Audit Report 02: Abstract-to-Implementation Requirement Traceability Matrix
 
 **Project Title:** ASTRO: Detecting Access Control Vulnerabilities in Smart Contracts via Graph Similarity Comparison  

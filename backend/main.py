@@ -1,16 +1,17 @@
 import os
 import sys
 import traceback
+import hmac
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from extractor import SolidityExtractor, match_candidate_functions
+from extractor import SolidityExtractor, match_candidate_functions, validate_solidity
 from graph_builder import ACFGBuilder
 from similarity_engine import ASTROSimilarityEngine
 import storage
@@ -21,19 +22,41 @@ app = FastAPI(
     version="1.1.0"
 )
 
-# Enable CORS for frontend (supports Vercel, Render, and local development)
+# CORS: explicit allow-list (override with ASTRO_ALLOWED_ORIGINS="https://a.app,https://b.app").
+# No wildcard; credentials are not used by the frontend, so they are not allowed.
+DEFAULT_ORIGINS = [
+    "https://astro-scac.vercel.app",
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+]
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("ASTRO_ALLOWED_ORIGINS", "").split(",") if o.strip()] or DEFAULT_ORIGINS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "*",
-        "https://astro-scac.vercel.app",
-        "http://localhost:5173",
-        "http://localhost:5174",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-ASTRO-Admin-Token"],
 )
+
+LOCAL_CLIENTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+def _authorize_reference_write(request: Request) -> None:
+    """
+    Reference-DB writes change detection results, so they are restricted:
+      * if ASTRO_ADMIN_TOKEN is set, the X-ASTRO-Admin-Token header must match it;
+      * otherwise writes are accepted only from the local machine (local development).
+    """
+    token = os.environ.get("ASTRO_ADMIN_TOKEN")
+    if token:
+        if not hmac.compare_digest(request.headers.get("X-ASTRO-Admin-Token", ""), token):
+            raise HTTPException(status_code=403, detail="Reference database writes require a valid admin token.")
+        return
+    client_host = request.client.host if request.client else ""
+    if client_host not in LOCAL_CLIENTS:
+        raise HTTPException(status_code=403, detail="Reference database writes are disabled on this deployment.")
 
 
 class AnalyzeRequest(BaseModel):
@@ -87,18 +110,21 @@ def list_audit_db():
 
 
 @app.post("/api/audit-db")
-def create_audit_db_entry(entry: AuditDBEntry):
+def create_audit_db_entry(entry: AuditDBEntry, request: Request):
+    _authorize_reference_write(request)
     entry_dict = entry.model_dump()
-    if not entry_dict.get("acfg") and entry_dict.get("source_code"):
-        try:
-            extractor = SolidityExtractor(entry_dict["source_code"])
-            builder = ACFGBuilder(extractor.modifiers)
-            for fn in extractor.candidate_functions:
-                if fn.name == entry_dict["function_name"]:
-                    entry_dict["acfg"] = builder.build_acfg(fn)
-                    break
-        except Exception as e:
-            print(f"Failed to auto-generate ACFG for reference: {e}")
+    # The ACFG is always generated from source with the shared builder (client-supplied graphs are ignored),
+    # so stored references stay consistent with the pipeline.
+    if not (entry_dict.get("source_code") or "").strip():
+        raise HTTPException(status_code=422, detail="source_code is required to build the reference graph.")
+    if len(entry_dict["source_code"]) > 20_000:
+        raise HTTPException(status_code=422, detail="Reference source_code is too large (max 20 KB).")
+    try:
+        entry_dict["acfg"] = storage.build_reference_acfg(entry_dict)
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"Could not build a reference graph: {e}")
+    entry_dict["template_origin"] = "user_submitted"
+    entry_dict["audit_status"] = "Not independently audited (user-submitted)."
 
     saved = storage.add_reference_contract(entry_dict)
     return {"status": "success", "entry": saved}
@@ -114,6 +140,9 @@ def analyze_contract(req: AnalyzeRequest):
     source_code = req.source_code.strip()
     if not source_code:
         raise HTTPException(status_code=400, detail="Solidity source code cannot be empty.")
+    validation_error = validate_solidity(source_code)
+    if validation_error:
+        raise HTTPException(status_code=422, detail=f"Invalid Solidity input: {validation_error}")
 
     try:
         # 1. Parse Solidity & extract structural AST metadata
@@ -145,10 +174,12 @@ def analyze_contract(req: AnalyzeRequest):
         vuln_refs_all = [r for r in reference_db if r.get("category") == "known_vulnerable"]
 
         # 3. Build ACFGs, map relationships, and run dual reference comparisons
-        builder = ACFGBuilder(extractor.modifiers)
+        builder = ACFGBuilder(extractor.modifiers, {f.name: f for f in extractor.all_functions})
         function_results = []
         vuln_count = 0
         safe_count = 0
+        inconclusive_count = 0
+        insufficient_count = 0
         max_risk_score = 0
         overall_severity = "None"
 
@@ -165,9 +196,10 @@ def analyze_contract(req: AnalyzeRequest):
             cand_dict = cand_fn.to_dict()
             cand_acfg = builder.build_acfg(cand_fn)
 
-            # Separate matched references by category
-            safe_refs_pool = [r for r in matched_refs if r.get("category", "audited_safe") == "audited_safe"] or safe_refs_all
-            vuln_refs_pool = [r for r in matched_refs if r.get("category") == "known_vulnerable"] or vuln_refs_all
+            # Separate matched references by category. No fallback to the whole DB: a function without
+            # an audited counterpart is reported as INSUFFICIENT_REFERENCE (paper: unmatched => not assessed).
+            safe_refs_pool = [r for r in matched_refs if r.get("category", "audited_safe") == "audited_safe"]
+            vuln_refs_pool = [r for r in matched_refs if r.get("category") == "known_vulnerable"]
 
             # A. Evaluate against audited safe templates
             safe_evaluations = []
@@ -193,17 +225,16 @@ def analyze_contract(req: AnalyzeRequest):
 
             best_vuln_eval = max(vuln_evaluations, key=lambda x: x.get("sim_orig", 0)) if vuln_evaluations else None
 
-            # If direct match with known vulnerable pattern confirms vulnerability
-            if best_vuln_eval and best_vuln_eval.get("is_direct_pattern_match") and verdict != "SAFE":
-                verdict = "VULNERABLE"
-                confidence = max(confidence, best_vuln_eval.get("sim_orig", 0.85))
+            # Known-vulnerable pattern similarity is returned as supplementary evidence only; it never
+            # overrides the audited-reference voting result.
 
             # C. Severity Classification & Risk Score
             risk_score, severity = ASTROSimilarityEngine.calculate_risk_score(
                 function_name=cand_fn.name,
                 verdict=verdict,
                 confidence=confidence,
-                best_eval=best_safe_eval
+                best_eval=best_safe_eval,
+                evaluations=safe_evaluations
             )
 
             # D. Secure Remediation & Actionable Guidance
@@ -218,8 +249,13 @@ def analyze_contract(req: AnalyzeRequest):
 
             if verdict == "VULNERABLE":
                 vuln_count += 1
-            else:
+            elif verdict == "SAFE":
                 safe_count += 1
+            elif verdict == "INSUFFICIENT_REFERENCE":
+                insufficient_count += 1
+            else:
+                inconclusive_count += 1
+            risk_assessed = verdict in ("VULNERABLE", "SAFE")
 
             if risk_score > max_risk_score:
                 max_risk_score = risk_score
@@ -234,6 +270,7 @@ def analyze_contract(req: AnalyzeRequest):
                 "modifiers": cand_fn.modifiers,
                 "verdict": verdict,
                 "risk_score": risk_score,
+                "risk_assessed": risk_assessed,
                 "severity_classification": severity,
                 "severity": severity,
                 "confidence": confidence,
@@ -277,7 +314,19 @@ def analyze_contract(req: AnalyzeRequest):
             function_results.append(fn_summary)
 
         # 4. Overall Contract Executive Summary
-        overall_verdict = "VULNERABLE" if vuln_count > 0 else "SAFE"
+        unassessed = inconclusive_count + insufficient_count
+        if vuln_count > 0:
+            overall_verdict = "VULNERABLE"
+            message = (f"ASTRO graph-similarity analysis flagged {vuln_count} function(s) as missing access control."
+                       + (f" {unassessed} function(s) could not be assessed." if unassessed else ""))
+        elif unassessed > 0:
+            overall_verdict = "INCONCLUSIVE"
+            message = (f"No vulnerable function detected, but {unassessed} of {len(candidates)} function(s) could not be "
+                       f"assessed ({insufficient_count} without a matching audited reference, "
+                       f"{inconclusive_count} inconclusive). This is not a SAFE verdict.")
+        else:
+            overall_verdict = "SAFE"
+            message = "All analyzed state-modifying functions match audited access-control references."
         scan_id = f"scan-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}"
         timestamp = datetime.utcnow().isoformat() + "Z"
 
@@ -292,11 +341,9 @@ def analyze_contract(req: AnalyzeRequest):
                 "total_functions_analyzed": len(candidates),
                 "vulnerable_functions_count": vuln_count,
                 "safe_functions_count": safe_count,
-                "message": (
-                    f"ASTRO static analysis detected {vuln_count} vulnerable function(s) with missing access control guards."
-                    if vuln_count > 0 else
-                    "All analyzed state-modifying functions satisfy access control specifications."
-                )
+                "inconclusive_functions_count": inconclusive_count,
+                "insufficient_reference_count": insufficient_count,
+                "message": message
             },
             "contract_structures": contract_structures,
             "function_results": function_results,
@@ -342,8 +389,10 @@ if os.path.exists(FRONTEND_DIST):
     async def serve_spa(full_path: str):
         if full_path.startswith("api"):
             raise HTTPException(status_code=404, detail="API endpoint not found")
-        file_path = os.path.join(FRONTEND_DIST, full_path)
-        if os.path.exists(file_path) and os.path.isfile(file_path):
+        dist_root = os.path.realpath(FRONTEND_DIST)
+        file_path = os.path.realpath(os.path.join(dist_root, full_path))
+        # Serve only files that resolve inside dist/ (blocks ../ and encoded traversal).
+        if os.path.commonpath([dist_root, file_path]) == dist_root and os.path.isfile(file_path):
             return FileResponse(file_path)
         index_file = os.path.join(FRONTEND_DIST, "index.html")
         if os.path.exists(index_file):

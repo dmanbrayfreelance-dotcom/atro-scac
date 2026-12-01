@@ -1,0 +1,20 @@
+{
+  "_doc": "Function-level ground truth for externally callable, state-modifying functions. VULNERABLE = missing/insufficient access control on a privileged operation; SAFE = protected, or needs no access control. No contract here was used to tune thresholds (alpha is fixed at the paper's 0.80).",
+  "contracts": {
+    "data/samples/vuln_roi_transfer_ownership.sol": {"invest": "SAFE", "transferOwnership": "VULNERABLE", "claimRewards": "SAFE"},
+    "data/samples/vuln_transfer_any_erc20.sol": {"transferAnyERC20Token": "VULNERABLE", "setAdmin": "SAFE"},
+    "data/samples/vuln_unprotected_withdraw.sol": {"withdraw": "VULNERABLE", "setOwner": "SAFE"},
+    "data/samples/safe_ownable_vault.sol": {"transferOwnership": "SAFE", "withdraw": "SAFE", "setFee": "SAFE", "pause": "SAFE"},
+    "data/samples/safe_access_control_token.sol": {"mint": "SAFE", "setRole": "SAFE"},
+    "test_contracts/missing_msg_sender_check.sol": {"transferOwnership": "VULNERABLE"},
+    "test_contracts/mixed_escrow_contract.sol": {"releaseToSeller": "SAFE", "refundToBuyer": "VULNERABLE"},
+    "test_contracts/protected_inline_if_revert.sol": {"setQuorumThreshold": "SAFE"},
+    "test_contracts/protected_modifier_vault.sol": {"setPaused": "SAFE", "transferOwnership": "SAFE", "withdrawFunds": "SAFE"},
+    "test_contracts/unprotected_mint_and_fee.sol": {"mint": "VULNERABLE", "setFee": "VULNERABLE"},
+    "test_contracts/unprotected_treasury_drain.sol": {"deposit": "SAFE", "withdraw": "VULNERABLE"},
+    "test_contracts/edge_modifier_if_revert.sol": {"transferOwnership": "SAFE", "withdraw": "SAFE"},
+    "test_contracts/edge_balance_check_drain.sol": {"emergencyWithdraw": "VULNERABLE"},
+    "test_contracts/edge_user_functions.sol": {"deposit": "SAFE", "vote": "SAFE", "claimRefund": "SAFE"},
+    "test_contracts/edge_helper_guard.sol": {"setFee": "SAFE"}
+  }
+}

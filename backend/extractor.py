@@ -205,34 +205,59 @@ class SolidityExtractor:
                 params.append({"type": clean_tokens[0], "name": ""})
         return params
 
+    @staticmethod
+    def _top_level_text(body: str) -> str:
+        """Contract body with every nested {...} block (function/modifier/constructor/struct/enum bodies)
+        replaced by ';', so only top-level declarations remain. Local variables are therefore never
+        mistaken for state variables."""
+        out, depth, i, n = [], 0, 0, len(body)
+        while i < n:
+            c = body[i]
+            if c in ('"', "'"):
+                j = i + 1
+                while j < n and body[j] != c:
+                    j += 2 if body[j] == "\\" else 1
+                if depth == 0:
+                    out.append(body[i:j + 1])
+                i = j + 1
+                continue
+            if c == "{":
+                depth += 1
+                if depth == 1:
+                    out.append(";")
+            elif c == "}":
+                depth = max(0, depth - 1)
+            elif depth == 0:
+                out.append(c)
+            i += 1
+        return "".join(out)
+
+    _NON_VARIABLE_KEYWORDS = ("function", "modifier", "event", "struct", "enum", "constructor", "error",
+                              "using", "receive", "fallback", "pragma", "import")
+    _VISIBILITY = ("public", "private", "internal")
+
     def _parse_state_variables(self, body: str) -> List[StateVariable]:
         state_vars = []
-        # Pattern for state variable declarations (excluding functions, modifiers, events, structs)
-        lines = [line.strip() for line in body.split(';') if line.strip()]
-        for line in lines:
-            line_clean = line.strip()
-            if any(line_clean.startswith(kw) for kw in (
-                "function", "modifier", "event", "struct", "enum", "constructor", "mapping"
-            )):
-                if line_clean.startswith("mapping"):
-                    m = re.search(r'mapping\s*\(.*?\)\s*(public|private|internal)?\s*([a-zA-Z0-9_]+)', line_clean)
-                    if m:
-                        vis = m.group(1) or "internal"
-                        vname = m.group(2)
-                        state_vars.append(StateVariable(vname, "mapping", vis))
+        for decl in self._top_level_text(body).split(";"):
+            decl = re.sub(r'\s+', ' ', decl).strip()
+            if not decl or decl.split(" ")[0].split("(")[0] in self._NON_VARIABLE_KEYWORDS:
                 continue
-
-            # Standard types: address, uint256, bool, bytes32, string, etc.
-            var_match = re.search(
-                r'\b(address|uint256|uint8|uint|int|bool|bytes32|string|bytes)\b\s*(?:\[.*?\])?\s*(public|private|internal|constant|immutable)?\s*(?:public|private|internal|constant|immutable)?\s*([a-zA-Z0-9_]+)',
-                line_clean
-            )
-            if var_match:
-                vtype = var_match.group(1)
-                vis = var_match.group(2) or "internal"
-                vname = var_match.group(3)
-                state_vars.append(StateVariable(vname, vtype, vis))
-
+            decl = re.split(r'=(?!>)', decl, maxsplit=1)[0].strip()  # drop initializer (keep mapping '=>')
+            if decl.startswith("mapping"):
+                # greedy match handles nested mappings: mapping(address => mapping(address => uint))
+                m = re.match(r'^mapping\s*\(.*\)\s*((?:\w+\s+)*)(\w+)$', decl)
+                if m:
+                    mods = m.group(1).split()
+                    vis = next((v for v in mods if v in self._VISIBILITY), "internal")
+                    state_vars.append(StateVariable(m.group(2), "mapping", vis))
+                continue
+            # <type>[arrays] <modifiers...> <name>; type may be elementary or a user-defined type
+            m = re.match(r'^((?:address(?: payable)?|u?int\d*|bool|bytes\d*|string|[A-Za-z_]\w*)(?:\[[^\]]*\])*)'
+                         r'((?: \w+)*) (\w+)$', decl)
+            if m:
+                mods = m.group(2).split()
+                vis = next((v for v in mods if v in self._VISIBILITY), "internal")
+                state_vars.append(StateVariable(m.group(3), m.group(1), vis))
         return state_vars
 
     def _parse_contract_functions(self, contract_name: str, body: str, state_vars: List[StateVariable]):
@@ -312,7 +337,10 @@ class SolidityExtractor:
             # Analyze state writes and calls
             for sv in state_vars:
                 # Check if this function modifies this state variable
-                pattern = rf'\b{sv.name}\s*(\=|\+\=|\-\=|\*\=|\/\=)'
+                # name / name[k] / name[k][j] followed by an assignment operator (not a comparison), or ++/--
+                name = re.escape(sv.name)
+                pattern = (rf'(?<![\w.]){name}\s*(?:\[[^\]]*\]\s*)*(?:=(?!=)|\+=|-=|\*=|/=|\+\+|--|\.(?:push|pop)\s*\()'
+                           rf'|\bdelete\s+{name}\b')
                 if re.search(pattern, fn_body):
                     fn_obj.state_writes.append(sv.name)
                     sv.written_by.append(fn_name)
@@ -324,17 +352,18 @@ class SolidityExtractor:
                 if call_kw in fn_body:
                     fn_obj.external_calls.append(call_kw)
 
-            # Detect internal calls
-            internal_candidates = [
-                f.name for f in self.all_functions if f.contract_name == contract_name
-            ]
-            for ic in internal_candidates:
-                if ic != fn_name and f"{ic}(" in fn_body:
-                    fn_obj.internal_calls.append(ic)
-
             self.all_functions.append(fn_obj)
             if fn_obj.is_externally_callable and fn_obj.is_state_modifying:
                 self.candidate_functions.append(fn_obj)
+
+        # Internal call relationships, resolved after *all* functions of the contract are known
+        # (previously only functions declared earlier in the file were visible).
+        contract_fns = [f for f in self.all_functions if f.contract_name == contract_name]
+        for fn_obj in contract_fns:
+            fn_obj.internal_calls = [
+                other.name for other in contract_fns
+                if other.name != fn_obj.name and re.search(rf'(?<![\w.]){re.escape(other.name)}\s*\(', fn_obj.body_raw)
+            ]
 
     def _build_relationships(self, contract_name: str):
         rels = []
@@ -425,6 +454,15 @@ class SolidityExtractor:
             elif chunk.startswith("revert(") or chunk.startswith("revert ") or chunk == "revert;":
                 statements.append(Statement(chunk, "REVERT", {"reason": chunk}))
 
+            elif re.match(r'^\(?[^=]*\)?\s*=\s*[\w.\[\]()]+\.call\s*[{(]', chunk):
+                # `(bool ok, ) = to.call{value: x}("")`: a low-level external call whose result is
+                # captured, not a state assignment.
+                statements.append(Statement(chunk, "CALL_EXTERNAL", {
+                    "call": chunk,
+                    "is_transfer": True,
+                    "modifies_state": True
+                }))
+
             elif any(op in chunk for op in ("=", "+=", "-=", "*=", "/=")):
                 statements.append(Statement(chunk, "STATE_ASSIGN", {
                     "assignment": chunk,
@@ -479,7 +517,11 @@ class SolidityExtractor:
                 elif c == '}':
                     depth_brace -= 1
                     current.append(c)
-                    if depth_brace == 0 and depth_paren == 0:
+                    # A '}' closes a statement only if it ends a block, not call options such as
+                    # `addr.call{value: x}("")` where the expression continues.
+                    rest = block[i + 1:].lstrip()
+                    continues_expr = rest[:1] in ("(", ".", ")", ",", ";") or rest.startswith("else")
+                    if depth_brace == 0 and depth_paren == 0 and not continues_expr:
                         statements.append(''.join(current).strip())
                         current = []
                 elif c == ';' and depth_brace == 0 and depth_paren == 0:
@@ -545,16 +587,7 @@ class SolidityExtractor:
         return args
 
     def _is_access_control_condition(self, cond: str) -> bool:
-        cond_lower = cond.lower()
-        if "msg.sender" in cond_lower or "tx.origin" in cond_lower:
-            return True
-        if "hasrole" in cond_lower or "isowner" in cond_lower or "auth" in cond_lower:
-            return True
-        if re.search(r'\b(sender|caller)\s*==\s*(owner|admin|_owner)', cond_lower):
-            return True
-        if re.search(r'\b(owner|admin|_owner)\s*==\s*(sender|caller)', cond_lower):
-            return True
-        return False
+        return is_access_control_condition(cond)
 
     def get_contract_summary(self, contract_name: str) -> Dict[str, Any]:
         """
@@ -577,28 +610,216 @@ class SolidityExtractor:
         }
 
 
+# ---------------------------------------------------------------------------
+# Access-control condition detection (shared by extractor and graph builder)
+# ---------------------------------------------------------------------------
+_SENDER_RE = re.compile(r'^(msg\.sender|_msgsender\(\)|tx\.origin)$')
+_AUTH_CALL_RE = re.compile(
+    r'\b(hasrole|hasanyrole|isowner|isadmin|isauthorized|isauthorised|_checkowner|_checkrole|cancall)\s*\('
+)
+_SENDER_ANYWHERE_RE = re.compile(r'msg\.sender|_msgsender\(\)|tx\.origin')
+_NON_PRINCIPAL_RE = re.compile(r'^(address\(0\)|0x0*|0|true|false|\d+)$')
+
+
+def _strip_outer_parens(expr: str) -> str:
+    expr = expr.strip()
+    while expr.startswith("(") and expr.endswith(")"):
+        depth = 0
+        balanced_outer = True
+        for i, ch in enumerate(expr):
+            depth += ch == "("
+            depth -= ch == ")"
+            if depth == 0 and i < len(expr) - 1:
+                balanced_outer = False
+                break
+        if not balanced_outer:
+            break
+        expr = expr[1:-1].strip()
+    return expr
+
+
+def is_access_control_condition(cond: str) -> bool:
+    """
+    True only for conditions that authorize the *caller*:
+      * caller identity compared (== / !=) with a principal, e.g. msg.sender == owner, owner() != _msgSender()
+      * role/ownership helper calls, e.g. hasRole(R, msg.sender), isOwner(), _checkOwner()
+      * boolean permission lookups keyed by the caller, e.g. authorized[msg.sender]
+    Merely mentioning msg.sender (balances[msg.sender] >= x, transfers, msg.value checks) is NOT authorization.
+    """
+    if not cond:
+        return False
+    c = re.sub(r'\s+', ' ', cond.strip().lower())
+    if _AUTH_CALL_RE.search(c):
+        return True
+    if not _SENDER_ANYWHERE_RE.search(c):
+        return False
+    for atom in re.split(r'&&|\|\|', c):
+        atom = _strip_outer_parens(atom)
+        m = re.match(r'^(.+?)\s*(==|!=)\s*(.+)$', atom)
+        if m:
+            left, right = _strip_outer_parens(m.group(1)), _strip_outer_parens(m.group(3))
+            for a, b in ((left, right), (right, left)):
+                if _SENDER_RE.match(a) and not _NON_PRINCIPAL_RE.match(b) and not _SENDER_ANYWHERE_RE.search(b):
+                    return True
+            continue
+        # Bare boolean permission lookup keyed by caller: authorized[msg.sender] (not negated, no comparison)
+        if re.match(r'^[a-z_]\w*\s*\[\s*(msg\.sender|_msgsender\(\)|tx\.origin)\s*\]$', atom):
+            return True
+    return False
+
+
+# Module-level statement parser reused for modifier bodies (the parsing helpers hold no instance state).
+def parse_statements(code_block: str) -> List[Statement]:
+    return SolidityExtractor._parse_statements(object.__new__(SolidityExtractor), code_block)
+
+
+# ---------------------------------------------------------------------------
+# Solidity input validation (lightweight structural check, no compiler needed)
+# ---------------------------------------------------------------------------
+MAX_SOURCE_BYTES = 200_000
+
+
+def validate_solidity(source: str) -> Optional[str]:
+    """Return a user-facing error message if `source` is not analysable Solidity, else None."""
+    if not source or not source.strip():
+        return "Solidity source code cannot be empty."
+    if len(source.encode("utf-8", errors="ignore")) > MAX_SOURCE_BYTES:
+        return f"Source exceeds the {MAX_SOURCE_BYTES // 1000} KB analysis limit."
+
+    # Single pass: drop comments and string literals while checking bracket balance.
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack: List[Tuple[str, int]] = []
+    code_chars: List[str] = []
+    i, n, line = 0, len(source), 1
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "\n":
+            line += 1
+        if ch == "/" and nxt == "/":
+            while i < n and source[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            end = source.find("*/", i + 2)
+            if end == -1:
+                return f"Unterminated block comment starting on line {line}."
+            line += source.count("\n", i, end)
+            i = end + 2
+            continue
+        if ch in ('"', "'"):
+            j = i + 1
+            while j < n and source[j] != ch:
+                if source[j] == "\\":
+                    j += 1
+                elif source[j] == "\n":
+                    return f"Unterminated string literal on line {line}."
+                j += 1
+            if j >= n:
+                return f"Unterminated string literal on line {line}."
+            code_chars.append('""')
+            i = j + 1
+            continue
+        if ch in "([{":
+            stack.append((ch, line))
+        elif ch in ")]}":
+            if not stack or stack[-1][0] != pairs[ch]:
+                return f"Syntax error: unexpected '{ch}' on line {line}."
+            stack.pop()
+        code_chars.append(ch)
+        i += 1
+    if stack:
+        opener, at = stack[-1]
+        return f"Syntax error: '{opener}' opened on line {at} is never closed."
+
+    code = "".join(code_chars)
+    if not re.search(r'\b(contract|library|interface)\s+[A-Za-z_]\w*[^{;]*\{', code):
+        return "No Solidity contract, library or interface declaration was found."
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Reference function matching
+# ---------------------------------------------------------------------------
+_TYPE_ALIASES = {"uint": "uint256", "int": "int256", "byte": "bytes1"}
+
+# Functionally equivalent privileged-operation names. A generic synonym table (not tied to any sample):
+# a target is only compared with references that implement the same kind of operation.
+FUNCTION_FAMILIES = {
+    "ownership": {"transferownership", "setowner", "changeowner", "updateowner"},
+    "withdraw": {"withdraw", "withdrawfunds", "withdrawall", "withdraweth", "withdrawether",
+                 "emergencywithdraw", "withdrawtreasury", "withdrawbalance"},
+    "rescue": {"transferanyerc20token", "recovererc20", "rescuetokens", "rescuetoken", "recovertokens", "sweep",
+               "sweeptokens", "rescueerc20"},
+    "mint": {"mint", "mintto", "minttokens"},
+    "burn": {"burn", "burnfrom"},
+    "pause": {"pause", "unpause", "setpaused", "setpause", "togglepause"},
+    "fee": {"setfee", "updatefee", "setfees", "setfeebps", "setprotocolfee", "changefee", "setfeeto"},
+    "role": {"setrole", "grantrole", "revokerole", "setadmin", "changeadmin", "addadmin", "removeadmin"},
+    "escrow_refund": {"refund"},
+    "escrow_release": {"release"},
+    "upgrade": {"upgradeto", "upgradetoandcall", "setimplementation"},
+    "destroy": {"kill", "destroy", "selfdestruct"},
+    "deposit": {"deposit"},
+    "ownership_renounce": {"renounceownership"},
+}
+_NAME_TO_FAMILY = {name: fam for fam, names in FUNCTION_FAMILIES.items() for name in names}
+
+# Leading camelCase verb -> family (e.g. refundToBuyer, withdrawFunds, upgradeImplementation).
+# Restricted to verbs that denote privileged operations; user verbs (claim, deposit, vote, stake...) are absent.
+_VERB_TO_FAMILY = {
+    "refund": "escrow_refund", "release": "escrow_release", "withdraw": "withdraw", "mint": "mint",
+    "burn": "burn", "pause": "pause", "unpause": "pause", "upgrade": "upgrade", "kill": "destroy",
+    "destroy": "destroy", "rescue": "rescue", "recover": "rescue", "sweep": "rescue",
+}
+
+
+def function_family(name: str) -> Optional[str]:
+    """Privileged-operation family of a function name (exact synonym first, then leading verb)."""
+    if not name:
+        return None
+    fam = _NAME_TO_FAMILY.get(name.lower())
+    if fam:
+        return fam
+    verb = re.match(r'^_*([a-z]+)', name)
+    return _VERB_TO_FAMILY.get(verb.group(1)) if verb else None
+
+
+def _normalize_signature(sig: str) -> Tuple[str, Tuple[str, ...]]:
+    sig = sig.strip().lower()
+    name, _, rest = sig.partition("(")
+    params = []
+    for p in rest.rstrip(")").split(","):
+        tokens = [t for t in p.split() if t not in ("memory", "calldata", "storage", "payable")]
+        if tokens:
+            params.append(_TYPE_ALIASES.get(tokens[0], tokens[0]))
+    return name.strip(), tuple(params)
+
+
 def match_candidate_functions(
     candidates: List[FunctionDef],
     reference_entries: List[Dict[str, Any]]
 ) -> List[Tuple[FunctionDef, List[Dict[str, Any]]]]:
+    """
+    Tiered matching; only the best non-empty tier is kept:
+      1. identical normalized signature
+      2. identical name and same parameter count
+      3. same privileged-operation family (FUNCTION_FAMILIES)
+    Functions with no counterpart get an empty list (=> INSUFFICIENT_REFERENCE), never the whole DB.
+    """
     matches = []
     for cand in candidates:
-        matched_refs = []
-        cand_sig = cand.signature.lower()
-        cand_name = cand.name.lower()
-
+        c_name, c_params = _normalize_signature(cand.signature)
+        c_family = function_family(cand.name)
+        tiers: Dict[int, List[Dict[str, Any]]] = {1: [], 2: [], 3: []}
         for ref in reference_entries:
-            ref_sig = ref.get("signature", "").lower()
-            ref_name = ref.get("function_name", "").lower()
-
-            if cand_sig == ref_sig:
-                matched_refs.append(ref)
-            elif cand_name == ref_name:
-                matched_refs.append(ref)
-            elif ("withdraw" in cand_name and "withdraw" in ref_name) or \
-                 ("ownership" in cand_name and "ownership" in ref_name) or \
-                 ("token" in cand_name and "token" in ref_name and "transfer" in cand_name):
-                matched_refs.append(ref)
-
-        matches.append((cand, matched_refs))
+            r_name, r_params = _normalize_signature(ref.get("signature") or f"{ref.get('function_name', '')}()")
+            if (r_name, r_params) == (c_name, c_params):
+                tiers[1].append(ref)
+            elif r_name == c_name and len(r_params) == len(c_params):
+                tiers[2].append(ref)
+            elif c_family and function_family(ref.get("function_name", "")) == c_family:
+                tiers[3].append(ref)
+        best = next((tiers[t] for t in (1, 2, 3) if tiers[t]), [])
+        matches.append((cand, best))
     return matches

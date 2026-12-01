@@ -1,4 +1,5 @@
 import numpy as np
+import networkx as nx
 from scipy.optimize import linear_sum_assignment
 from typing import Dict, Any, List, Tuple, Optional
 import re
@@ -13,7 +14,10 @@ class ASTROSimilarityEngine:
     Evaluates candidates against both audited secure reference templates and known vulnerable patterns.
     """
 
-    ALPHA_THRESHOLD = 0.80
+    ALPHA_THRESHOLD = 0.80   # paper value, not tuned
+    EDGE_WEIGHT = 0.20       # share of the control-flow (edge) term in graph similarity; fixed a priori
+    IFNG_TYPES = {"IF", "REVERT", "ENDIF"}
+    SCOPED_TYPES = {"IF", "STATE_ASSIGN", "CALL_EXTERNAL"}
 
     @classmethod
     def compute_node_similarity(cls, node_t: Dict[str, Any], node_r: Dict[str, Any]) -> float:
@@ -35,12 +39,11 @@ class ASTROSimilarityEngine:
         if guard_t == guard_r:
             score += 0.25
 
-        # 3. Flags: reads_sender and modifies_state (0.25)
+        # 3. Flags: reads_sender, modifies_state, caller_scoped (0.25 total)
         flags_score = 0.0
-        if node_t.get("reads_sender", False) == node_r.get("reads_sender", False):
-            flags_score += 0.125
-        if node_t.get("modifies_state", False) == node_r.get("modifies_state", False):
-            flags_score += 0.125
+        for flag in ("reads_sender", "modifies_state", "caller_scoped"):
+            if node_t.get(flag, False) == node_r.get(flag, False):
+                flags_score += 0.25 / 3
         score += flags_score
 
         # 4. Token Overlap in code (0.15)
@@ -51,6 +54,17 @@ class ASTROSimilarityEngine:
             score += 0.15 * jaccard
         else:
             score += 0.05
+
+        # 5. An access-control IFNG and an ordinary validation IFNG are semantically different nodes:
+        # halve the score when the guard flag differs on IF/REVERT/ENDIF, so a validation check cannot
+        # stand in for a missing authorization check.
+        if guard_t != guard_r and (type_t in cls.IFNG_TYPES or type_r in cls.IFNG_TYPES):
+            score *= 0.5
+        # Same rule for operation scope: a check/write/transfer on the caller's own funds and one on
+        # contract-wide funds are different security classes (pull payment vs. privileged withdrawal).
+        if node_t.get("caller_scoped", False) != node_r.get("caller_scoped", False) and \
+                (type_t in cls.SCOPED_TYPES or type_r in cls.SCOPED_TYPES):
+            score *= 0.5
 
         return min(max(score, 0.0), 1.0)
 
@@ -83,11 +97,13 @@ class ASTROSimilarityEngine:
 
         total_sim = 0.0
         node_mapping = []
+        t_to_r: Dict[Any, Any] = {}
 
         for r, c in zip(row_ind, col_ind):
             if r < n_t and c < n_r:
                 sim = float(sim_matrix[r, c])
                 total_sim += sim
+                t_to_r[nodes_t[r].get("id")] = nodes_r[c].get("id")
                 node_mapping.append({
                     "target_node_id": nodes_t[r].get("id"),
                     "target_code": nodes_t[r].get("code"),
@@ -112,8 +128,40 @@ class ASTROSimilarityEngine:
                     "similarity": 0.0
                 })
 
-        normalized_sim = total_sim / float(dim)
+        # Node term: Dice-style normalisation by the *average* graph size (symmetric GED-style), instead of
+        # the larger size, which made any insertion (e.g. the patch IFNG) or size difference dominate.
+        node_sim = total_sim / ((n_t + n_r) / 2.0)
+
+        # Edge term: control-flow order consistency of the node mapping, in both directions. An edge u->v is
+        # consistent if its mapped endpoints keep the same order (reachability) in the other graph. Unlike
+        # strict edge matching this tolerates inserted/missing IFNGs, which the two-step comparison relies on.
+        edge_sim = cls._order_consistency(graph_t, graph_r, t_to_r)
+
+        normalized_sim = (1.0 - cls.EDGE_WEIGHT) * node_sim + cls.EDGE_WEIGHT * edge_sim
         return round(float(normalized_sim), 4), node_mapping
+
+    @staticmethod
+    def _order_consistency(graph_a: Dict[str, Any], graph_b: Dict[str, Any], a_to_b: Dict[Any, Any]) -> float:
+        def reach(graph: Dict[str, Any]) -> Dict[Any, set]:
+            g = nx.DiGraph()
+            g.add_nodes_from(n.get("id") for n in graph.get("nodes", []))
+            g.add_edges_from(tuple(e) for e in graph.get("edges", []))
+            return {n: nx.descendants(g, n) for n in g.nodes}
+
+        def directional(edges, mapping, reach_other) -> float:
+            ok = total = 0
+            for u, v in edges:
+                mu, mv = mapping.get(u), mapping.get(v)
+                if mu is None or mv is None:
+                    continue
+                total += 1
+                ok += mv in reach_other.get(mu, ())
+            return ok / total if total else 1.0
+
+        b_to_a = {v: k for k, v in a_to_b.items()}
+        forward = directional(graph_a.get("edges", []), a_to_b, reach(graph_b))
+        backward = directional(graph_b.get("edges", []), b_to_a, reach(graph_a))
+        return (forward + backward) / 2.0
 
     @classmethod
     def evaluate_against_audited_safe(
@@ -128,45 +176,44 @@ class ASTROSimilarityEngine:
         ref_acfg = ref_entry.get("acfg", {})
         guard_code = ref_entry.get("guard_code", "require(msg.sender == owner);")
         guard_type = ref_entry.get("guard_type", "onlyOwner")
+        alpha = cls.ALPHA_THRESHOLD
 
+        # Display-only attribute (never used for the decision).
         target_has_guard = any(n.get("is_guard", False) for n in cand_acfg.get("nodes", []))
 
-        # Step 1: sim_orig
+        # Step 1: sim_orig and node mapping
         sim_orig, mapping_orig = cls.compute_graph_similarity(cand_acfg, ref_acfg)
 
-        # Step 2: create patched graph & sim_patch
-        patched_acfg = ACFGBuilder.patch_graph_with_guard(cand_acfg, guard_code)
-        sim_patch, mapping_patch = cls.compute_graph_similarity(patched_acfg, ref_acfg)
+        # Step 2: find insertion points from the mapping (reference guard IFNGs left unmatched by
+        # target guard IFNGs). No insertion point => Sim_patch = 0, exactly as in the paper.
+        insert_ifng = cls.find_guard_insert_ifng(cand_acfg, ref_acfg, mapping_orig)
+        if insert_ifng:
+            patched_acfg = ACFGBuilder.patch_graph_with_guard(cand_acfg, insert_ifng["condition"], insert_ifng["revert_code"])
+            sim_patch, mapping_patch = cls.compute_graph_similarity(patched_acfg, ref_acfg)
+        else:
+            patched_acfg, sim_patch, mapping_patch = None, 0.0, []
 
         delta_sim = round(sim_patch - sim_orig, 4)
 
-        if target_has_guard and sim_orig >= cls.ALPHA_THRESHOLD:
-            vote = -1
-            verdict = "SAFE"
-            reason = f"Function implements verified `{guard_type}` access control matching audited reference `{ref_entry.get('contract_name')}`."
-        elif not target_has_guard and (sim_patch >= cls.ALPHA_THRESHOLD or (sim_patch >= 0.70 and delta_sim > 0.15)):
-            vote = 1
-            verdict = "VULNERABLE"
-            reason = f"Control flow matches audited `{ref_entry.get('function_name')}` but lacks required `{guard_type}` guard."
-        elif not target_has_guard and delta_sim >= 0.20:
-            vote = 1
-            verdict = "VULNERABLE"
-            reason = f"Candidate graph achieves {int(sim_patch*100)}% structural isomorphism upon inserting `{guard_type}` guard (+{round(delta_sim*100, 1)}% gain)."
-        elif target_has_guard:
-            vote = -1
-            verdict = "SAFE"
-            reason = "Function contains caller authorization guard."
+        # Step 3: IEEE TSE ASTRO Eq. (1)
+        if sim_patch >= alpha and sim_patch >= sim_orig:
+            vote, verdict = 1, "VULNERABLE"
+            reason = (f"Inserting the reference `{guard_type}` IFNG raises similarity with audited "
+                      f"`{ref_entry.get('function_name')}` to {sim_patch:.2f} (>= alpha {alpha}, from {sim_orig:.2f}): "
+                      f"the target appears to lack this access control.")
+        elif sim_orig >= alpha and sim_orig > sim_patch:
+            vote, verdict = -1, "SAFE"
+            reason = (f"Original graph already matches audited `{ref_entry.get('function_name')}` "
+                      f"({sim_orig:.2f} >= alpha {alpha}); patching does not improve alignment.")
         else:
-            vote = 0
-            verdict = "INCONCLUSIVE"
-            reason = "Topology does not match audited template closely enough."
+            vote, verdict = 0, "INCONCLUSIVE"
+            reason = (f"Neither original ({sim_orig:.2f}) nor patched ({sim_patch:.2f}) similarity reaches "
+                      f"alpha {alpha}: structurally incompatible with this reference.")
 
         structural_comparison = (
-            f"Candidate graph matches audited template at {int(sim_orig*100)}% original similarity. "
-            f"Upon candidate IFNG guard insertion, structural isomorphism reaches {int(sim_patch*100)}% "
-            f"(+{int(delta_sim*100)}% gain), proving omitted access protection."
-            if not target_has_guard else
-            f"Candidate graph matches audited template with verified {guard_type} guard (similarity {int(sim_orig*100)}%)."
+            f"Sim_orig = {sim_orig:.2f}; "
+            + (f"Sim_patch = {sim_patch:.2f} after inserting IFNG `{insert_ifng['condition']}` (delta {delta_sim:+.2f})."
+               if insert_ifng else "no unmatched reference guard IFNG, so no patch was applied (Sim_patch = 0).")
         )
 
         return {
@@ -189,6 +236,34 @@ class ASTROSimilarityEngine:
             "patched_acfg": patched_acfg
         }
 
+    @staticmethod
+    def find_guard_insert_ifng(cand_acfg: Dict[str, Any], ref_acfg: Dict[str, Any],
+                               mapping: List[Dict[str, Any]]) -> Optional[Dict[str, str]]:
+        """
+        Lightweight FindInsertPoints: return the reference guard IFNG (condition + revert code) whose
+        IF node is not mapped onto a target guard IF node, or None if every reference guard is matched
+        (or the reference has no guard at all).
+        """
+        ref_nodes = {n.get("id"): n for n in ref_acfg.get("nodes", [])}
+        tgt_nodes = {n.get("id"): n for n in cand_acfg.get("nodes", [])}
+        ref_to_tgt = {m.get("reference_node_id"): m.get("target_node_id") for m in mapping}
+        ref_edges = ref_acfg.get("edges", [])
+        for rid, rnode in ref_nodes.items():
+            if rnode.get("type") != "IF" or not rnode.get("is_guard"):
+                continue
+            tnode = tgt_nodes.get(ref_to_tgt.get(rid))
+            if tnode and tnode.get("type") == "IF" and tnode.get("is_guard"):
+                continue
+            code = rnode.get("code", "")
+            condition = code[4:-1] if code.startswith("IF (") and code.endswith(")") else code
+            revert_code = next(
+                (ref_nodes[v].get("code") for u, v in ref_edges
+                 if u == rid and ref_nodes.get(v, {}).get("type") == "REVERT"),
+                None
+            )
+            return {"condition": condition, "revert_code": revert_code}
+        return None
+
     @classmethod
     def evaluate_against_vulnerable_pattern(
         cls,
@@ -197,20 +272,20 @@ class ASTROSimilarityEngine:
         vuln_entry: Dict[str, Any]
     ) -> Dict[str, Any]:
         """
-        Direct graph matching against a known documented exploit pattern.
+        Supplementary evidence only: direct graph similarity with a known exploit pattern.
+        This never changes the verdict produced by the audited-reference voting (paper Eq. 1).
         """
         vuln_acfg = vuln_entry.get("acfg", {})
         sim_orig, mapping = cls.compute_graph_similarity(cand_acfg, vuln_acfg)
-        target_has_guard = any(n.get("is_guard", False) for n in cand_acfg.get("nodes", []))
 
-        is_direct_match = (sim_orig >= 0.70) and not target_has_guard
+        is_direct_match = sim_orig >= cls.ALPHA_THRESHOLD
 
         comparison_notes = (
-            f"Strong topological alignment ({int(sim_orig*100)}% similarity) with known exploit pattern: "
-            f"'{vuln_entry.get('vulnerability_type', 'Missing Access Control')}'. "
-            f"Both lack caller authentication on state-mutating execution path."
+            f"Supplementary evidence: {int(sim_orig*100)}% similarity (>= alpha) with known exploit pattern "
+            f"'{vuln_entry.get('vulnerability_type', 'Missing Access Control')}'. Not used for the verdict."
             if is_direct_match else
-            f"Comparison with known exploit pattern '{vuln_entry.get('vulnerability_type')}' showed {int(sim_orig*100)}% similarity."
+            f"Supplementary evidence: {int(sim_orig*100)}% similarity with known exploit pattern "
+            f"'{vuln_entry.get('vulnerability_type')}' (below alpha). Not used for the verdict."
         )
 
         return {
@@ -231,27 +306,30 @@ class ASTROSimilarityEngine:
         cls,
         evaluations: List[Dict[str, Any]]
     ) -> Tuple[str, int, float, Optional[Dict[str, Any]]]:
+        """
+        Paper aggregation: keep the M non-zero votes; if M is even drop the one with the lowest
+        similarity; sum > 0 => VULNERABLE, otherwise SAFE. With M = 0 there is no evidence either way,
+        so we report INCONCLUSIVE instead of assuming the function is protected.
+        """
         if not evaluations:
-            return "UNKNOWN", 0, 0.0, None
+            return "INSUFFICIENT_REFERENCE", 0, 0.0, None
+
+        def sim_of(e: Dict[str, Any]) -> float:
+            return max(e.get("sim_orig", 0), e.get("sim_patch", 0))
 
         non_zero_evals = [e for e in evaluations if e.get("vote", 0) != 0]
+        if not non_zero_evals:
+            best_eval = max(evaluations, key=sim_of)
+            return "INCONCLUSIVE", 0, round(sim_of(best_eval), 3), best_eval
 
-        if len(non_zero_evals) > 1 and len(non_zero_evals) % 2 == 0:
-            non_zero_evals.sort(key=lambda x: max(x.get("sim_orig", 0), x.get("sim_patch", 0)))
-            non_zero_evals.pop(0)
+        if len(non_zero_evals) % 2 == 0:
+            non_zero_evals = sorted(non_zero_evals, key=sim_of)[1:]
 
-        vote_sum = sum(e.get("vote", 0) for e in non_zero_evals)
-        best_eval = max(evaluations, key=lambda x: max(x.get("sim_orig", 0), x.get("sim_patch", 0)))
-        confidence = max(best_eval.get("sim_orig", 0), best_eval.get("sim_patch", 0))
-
-        if vote_sum > 0:
-            final_verdict = "VULNERABLE"
-        elif vote_sum < 0:
-            final_verdict = "SAFE"
-        else:
-            final_verdict = "SAFE" if best_eval.get("target_has_guard", False) else "LOW_CONFIDENCE"
-
-        return final_verdict, vote_sum, round(confidence, 3), best_eval
+        vote_sum = sum(e["vote"] for e in non_zero_evals)
+        final_verdict = "VULNERABLE" if vote_sum > 0 else "SAFE"
+        supporting = [e for e in non_zero_evals if (e["vote"] > 0) == (vote_sum > 0)]
+        best_eval = max(supporting, key=sim_of)
+        return final_verdict, vote_sum, round(sim_of(best_eval), 3), best_eval
 
     @classmethod
     def calculate_risk_score(
@@ -259,30 +337,31 @@ class ASTROSimilarityEngine:
         function_name: str,
         verdict: str,
         confidence: float,
-        best_eval: Optional[Dict[str, Any]]
+        best_eval: Optional[Dict[str, Any]],
+        evaluations: Optional[List[Dict[str, Any]]] = None
     ) -> Tuple[int, str]:
-        if verdict != "VULNERABLE":
-            return (0, "None") if verdict == "SAFE" else (15, "Low")
+        """
+        Evidence-based risk (function names are not used):
+          50 % patched similarity of the strongest supporting reference (how well the
+               "guard-added" version matches audited code),
+          30 % similarity gain from adding the guard (delta / 0.30, capped at 1),
+          20 % vote agreement (positive votes / non-zero votes across matched references).
+        SAFE -> 0 / "None". INCONCLUSIVE / INSUFFICIENT_REFERENCE -> 0 / "Not Assessed"
+        (the API also sets risk_assessed = false, so 0 is not read as "low risk").
+        """
+        if verdict == "SAFE":
+            return 0, "None"
+        if verdict != "VULNERABLE" or not best_eval:
+            return 0, "Not Assessed"
 
-        fn_lower = function_name.lower()
+        sim_patch = float(best_eval.get("sim_patch", 0.0))
+        gain = max(0.0, min(1.0, float(best_eval.get("delta_sim", 0.0)) / 0.30))
+        votes = [e.get("vote", 0) for e in (evaluations or [best_eval]) if e.get("vote", 0) != 0]
+        agreement = (sum(1 for v in votes if v > 0) / len(votes)) if votes else 1.0
 
-        if any(k in fn_lower for k in ("ownership", "owner", "admin")):
-            base_score = 95
-            severity = "Critical"
-        elif any(k in fn_lower for k in ("withdraw", "drain", "rescue", "transferany")):
-            base_score = 92
-            severity = "Critical"
-        elif any(k in fn_lower for k in ("mint", "burn", "tokens")):
-            base_score = 88
-            severity = "High"
-        elif any(k in fn_lower for k in ("fee", "pause", "role")):
-            base_score = 80
-            severity = "High"
-        else:
-            base_score = 75
-            severity = "Medium"
-
-        score = int(min(100, max(60, base_score * (0.8 + 0.2 * confidence))))
+        score = int(round(100 * (0.5 * sim_patch + 0.3 * gain + 0.2 * agreement)))
+        score = max(0, min(100, score))
+        severity = "Critical" if score >= 85 else "High" if score >= 70 else "Medium" if score >= 50 else "Low"
         return score, severity
 
     @classmethod
@@ -297,7 +376,7 @@ class ASTROSimilarityEngine:
 
         explanation = (
             f"The function `{function_name}` is publicly callable and mutates sensitive state, "
-            f"but lacks caller authorization. In the audited reference template (`{best_eval.get('ref_contract', 'OpenZeppelin')}`), "
+            f"but lacks caller authorization. In the audited reference template (`{(best_eval or {}).get('ref_contract', 'OpenZeppelin')}`), "
             f"this execution path is safeguarded by the `{guard_type}` access control guard. "
             f"Without this check, any unauthenticated external caller can invoke this privileged routine."
         )

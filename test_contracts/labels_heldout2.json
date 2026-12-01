@@ -1,0 +1,8 @@
+{
+  "_doc": "Held-out set #2: written after the final-phase design (caller-scope data flow, verbatim references) was frozen and BEFORE any run on these files. Never used for design.",
+  "contracts": {
+    "test_contracts/heldout2/heldout2_member_bank.sol": {"deposit": "SAFE", "withdrawTo": "SAFE", "sweep": "VULNERABLE", "emergencyWithdraw": "SAFE"},
+    "test_contracts/heldout2/heldout2_rewards_pool.sol": {"withdrawRewards": "SAFE", "mintRewards": "VULNERABLE"},
+    "test_contracts/heldout2/heldout2_vesting.sol": {"release": "SAFE", "transferOwnership": "SAFE"}
+  }
+}

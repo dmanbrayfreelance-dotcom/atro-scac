@@ -1,12 +1,23 @@
 import axios from 'axios';
 
-// Dynamically resolve API URL: supports Render backend (https://atro-scac.onrender.com), custom env vars, and local dev
-const API_BASE = import.meta.env.VITE_API_BASE_URL || (
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:8000/api'
-    : 'https://atro-scac.onrender.com/api'
-);
+// API base URL resolution:
+//  1. Page opened on this machine (localhost / 127.0.0.1): always use the LOCAL backend, even for a
+//     production build (.env.production would otherwise point a local demo at Render).
+//       - served by FastAPI itself (port 8000 or no port) -> same origin '/api'
+//       - Vite dev/preview server (other port)            -> http://<host>:8000/api
+//  2. Deployed (Vercel frontend / Render unified service): VITE_API_BASE_URL from .env.production,
+//     falling back to the same origin '/api'.
+const resolveApiBase = () => {
+  if (typeof window !== 'undefined') {
+    const { hostname, port } = window.location;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return port === '8000' || port === '' ? '/api' : `http://${hostname}:8000/api`;
+    }
+  }
+  return import.meta.env.VITE_API_BASE_URL || '/api';
+};
+
+const API_BASE = resolveApiBase();
 
 const api = axios.create({
   baseURL: API_BASE,

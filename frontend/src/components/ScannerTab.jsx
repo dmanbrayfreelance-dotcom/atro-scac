@@ -21,6 +21,7 @@ import {
   Scissors
 } from 'lucide-react';
 import GraphInspector from './GraphInspector';
+import { isUnassessed, verdictLabel, AMBER_BADGE } from '../verdict';
 
 export default function ScannerTab({
   sourceCode,
@@ -276,6 +277,8 @@ export default function ScannerTab({
             className={`p-6 rounded-2xl border-2 transition-all shadow-xl ${
               executive.verdict === 'VULNERABLE'
                 ? 'bg-gradient-to-r from-pink-950/50 via-[#180a33] to-[#180a33] border-pink-500/60 shadow-pink-950/40'
+                : isUnassessed(executive.verdict)
+                ? 'bg-gradient-to-r from-amber-950/40 via-[#180a33] to-[#180a33] border-amber-500/60 shadow-amber-950/30'
                 : 'bg-gradient-to-r from-purple-950/50 via-[#180a33] to-[#180a33] border-purple-500/60 shadow-purple-950/40'
             }`}
           >
@@ -285,11 +288,15 @@ export default function ScannerTab({
                   className={`p-3.5 rounded-2xl border ${
                     executive.verdict === 'VULNERABLE'
                       ? 'bg-pink-500/20 text-pink-400 border-pink-500/40 shadow-lg shadow-pink-500/20'
+                      : isUnassessed(executive.verdict)
+                      ? AMBER_BADGE
                       : 'bg-purple-500/20 text-purple-300 border-purple-500/40'
                   }`}
                 >
                   {executive.verdict === 'VULNERABLE' ? (
                     <ShieldAlert className="w-8 h-8" />
+                  ) : isUnassessed(executive.verdict) ? (
+                    <AlertTriangle className="w-8 h-8" />
                   ) : (
                     <ShieldCheck className="w-8 h-8" />
                   )}
@@ -300,6 +307,8 @@ export default function ScannerTab({
                     <h3 className="text-lg font-black text-white tracking-tight">
                       {executive.verdict === 'VULNERABLE'
                         ? 'CRITICAL ACCESS CONTROL VULNERABILITY DETECTED'
+                        : isUnassessed(executive.verdict)
+                        ? 'INCONCLUSIVE: SOME FUNCTIONS COULD NOT BE ASSESSED'
                         : 'ALL ACCESS CONTROL GUARDS VERIFIED SECURE'}
                     </h3>
                     <span
@@ -371,6 +380,7 @@ export default function ScannerTab({
               const pruning = fn.pruning_summary || {};
               const norm = fn.normalization_summary || {};
               const isVuln = fn.verdict === 'VULNERABLE';
+              const notAssessed = isUnassessed(fn.verdict);
               const isTransformExpanded = expandedTransformIndex === index;
 
               return (
@@ -379,6 +389,8 @@ export default function ScannerTab({
                   className={`bg-[#130829] border rounded-2xl p-6 transition-all shadow-lg ${
                     isVuln
                       ? 'border-pink-500/60 hover:border-pink-400 shadow-pink-950/20'
+                      : notAssessed
+                      ? 'border-amber-600/50 hover:border-amber-500'
                       : 'border-purple-800/50 hover:border-purple-600'
                   }`}
                 >
@@ -432,10 +444,17 @@ export default function ScannerTab({
                         className={`text-xs px-3 py-1 rounded-full font-bold uppercase font-mono border ${
                           isVuln
                             ? 'bg-pink-500/20 text-pink-300 border-pink-500/40 shadow-sm'
+                            : notAssessed
+                            ? AMBER_BADGE
                             : 'bg-purple-500/20 text-purple-200 border-purple-500/40'
                         }`}
+                        title={notAssessed ? 'Not assessed: risk score is not applicable' : undefined}
                       >
-                        {isVuln ? `⚠️ ${fn.severity_classification || 'Critical'} (+1)` : '🛡️ Protected (-1)'}
+                        {isVuln
+                          ? `⚠️ ${fn.severity_classification || 'Critical'} (votes ${fn.vote_sum > 0 ? '+' : ''}${fn.vote_sum})`
+                          : notAssessed
+                          ? `❔ ${verdictLabel(fn.verdict)} (not assessed)`
+                          : `🛡️ Protected (votes ${fn.vote_sum})`}
                       </span>
 
                       <button

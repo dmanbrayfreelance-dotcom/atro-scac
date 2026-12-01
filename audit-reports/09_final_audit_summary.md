@@ -1,3 +1,5 @@
+> **Superseded (2026-12-01):** several conclusions in this report are contradicted by measured evidence. **Final status: FUNCTIONALLY COMPLETE — REMAINING LIMITATIONS (12/13 mandatory requirements; R12 parser library PARTIAL).** See [ASTRO_END_TO_END_AUDIT.md §10](ASTRO_END_TO_END_AUDIT.md) for the final audit summary.
+
 # Audit Report 09: Comprehensive Final Audit Summary & Academic Readiness Verdict
 
 **Project Title:** ASTRO: Detecting Access Control Vulnerabilities in Smart Contracts via Graph Similarity Comparison  

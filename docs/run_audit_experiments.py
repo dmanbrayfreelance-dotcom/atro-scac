@@ -1,176 +1,114 @@
+"""
+ASTRO benchmark runner.
+
+Runs every contract listed in test_contracts/labels.json through the *real* API
+handler (backend/main.py::analyze_contract) so the benchmark can never drift from
+the production pipeline. Scan-history writes are disabled for the run.
+
+Reports contract-level and function-level metrics. Non-binary verdicts
+(INCONCLUSIVE, INSUFFICIENT_REFERENCE) are never counted as SAFE: for a truly
+vulnerable function they count as a miss (FN); for a safe function they are
+reported as "unassessed" rather than as a true negative.
+
+Usage:
+    python docs/run_audit_experiments.py                 # print only
+    python docs/run_audit_experiments.py --out results.json
+"""
+import argparse
+import json
 import os
 import sys
 import time
-import json
 
-# Dynamically resolve repository root and backend path
 repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-backend_dir = os.path.join(repo_root, 'backend')
-sys.path.insert(0, backend_dir)
+sys.path.insert(0, os.path.join(repo_root, 'backend'))
 
-from extractor import SolidityExtractor, match_candidate_functions
-from graph_builder import ACFGBuilder
-from similarity_engine import ASTROSimilarityEngine
-import storage
+import storage  # noqa: E402
+storage.save_history_entry = lambda entry: entry  # keep benchmark side-effect free
+import main  # noqa: E402
 
-def audit_all_contracts():
-    reference_db = storage.get_reference_contracts()
-    safe_refs_all = [r for r in reference_db if r.get("category", "audited_safe") == "audited_safe"]
-    vuln_refs_all = [r for r in reference_db if r.get("category") == "known_vulnerable"]
 
-    test_contracts = [
-        # Core Samples
-        (os.path.join(repo_root, 'data', 'samples', 'vuln_roi_transfer_ownership.sol'), True, 'ROI_Transfer_Ownership'),
-        (os.path.join(repo_root, 'data', 'samples', 'vuln_transfer_any_erc20.sol'), True, 'Transfer_Any_ERC20'),
-        (os.path.join(repo_root, 'data', 'samples', 'vuln_unprotected_withdraw.sol'), True, 'Unprotected_Withdraw'),
-        (os.path.join(repo_root, 'data', 'samples', 'safe_ownable_vault.sol'), False, 'Safe_Ownable_Vault'),
-        (os.path.join(repo_root, 'data', 'samples', 'safe_access_control_token.sol'), False, 'Safe_Access_Control_Token'),
-        # Supplementary Test Contracts
-        (os.path.join(repo_root, 'test_contracts', 'missing_msg_sender_check.sol'), True, 'Missing_Msg_Sender_Check'),
-        (os.path.join(repo_root, 'test_contracts', 'mixed_escrow_contract.sol'), True, 'Mixed_Escrow_Contract'),
-        (os.path.join(repo_root, 'test_contracts', 'protected_inline_if_revert.sol'), False, 'Protected_Inline_If_Revert'),
-        (os.path.join(repo_root, 'test_contracts', 'protected_modifier_vault.sol'), False, 'Protected_Modifier_Vault'),
-        (os.path.join(repo_root, 'test_contracts', 'unprotected_mint_and_fee.sol'), True, 'Unprotected_Mint_And_Fee'),
-        (os.path.join(repo_root, 'test_contracts', 'unprotected_treasury_drain.sol'), True, 'Unprotected_Treasury_Drain'),
-    ]
+def _metrics(tp, fp, tn, fn):
+    p = tp / (tp + fp) if tp + fp else 0.0
+    r = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * p * r / (p + r) if p + r else 0.0
+    return {"precision": p, "recall": r, "f1": f1}
 
-    results = []
-    tp = fp = tn = fn = 0
-    total_time = 0.0
 
-    print("="*80)
-    print("ASTRO AUDIT: FULL TEST SUITE EXECUTION & VERIFICATION")
-    print("="*80)
+def run(out_path=None, labels_file='test_contracts/labels.json'):
+    with open(os.path.join(repo_root, labels_file), encoding='utf-8') as f:
+        labels = json.load(f)["contracts"]
 
-    for fpath, ground_truth_vuln, label in test_contracts:
-        if not os.path.exists(fpath):
-            print(f"Skipping {fpath}: file not found")
-            continue
+    c = {"tp": 0, "fp": 0, "tn": 0, "fn": 0, "unassessed": 0}
+    fl = {"tp": 0, "fp": 0, "tn": 0, "fn": 0, "unassessed_safe": 0, "unlabelled": 0}
+    rows, total_ms = [], 0.0
 
-        with open(fpath, 'r', encoding='utf-8') as f:
-            code = f.read()
+    print("=" * 100)
+    for rel_path, fn_labels in labels.items():
+        with open(os.path.join(repo_root, rel_path), encoding='utf-8') as f:
+            src = f.read()
+        t0 = time.perf_counter()
+        res = main.analyze_contract(main.AnalyzeRequest(source_code=src, filename=os.path.basename(rel_path)))
+        ms = (time.perf_counter() - t0) * 1000
+        total_ms += ms
 
-        t_start = time.perf_counter()
-        extractor = SolidityExtractor(code)
-        candidates = extractor.candidate_functions
-        builder = ACFGBuilder(extractor.modifiers)
-
-        matched_pairs = match_candidate_functions(candidates, reference_db)
-        contract_is_vuln = False
-        max_risk = 0
-        fn_details = []
-
-        for cand_fn, matched_refs in matched_pairs:
-            cand_dict = cand_fn.to_dict()
-            cand_acfg = builder.build_acfg(cand_fn)
-
-            safe_refs_pool = [r for r in matched_refs if r.get("category", "audited_safe") == "audited_safe"] or safe_refs_all
-            vuln_refs_pool = [r for r in matched_refs if r.get("category") == "known_vulnerable"] or vuln_refs_all
-
-            safe_evaluations = [
-                ASTROSimilarityEngine.evaluate_against_audited_safe(cand_dict, cand_acfg, s_ref)
-                for s_ref in safe_refs_pool
-            ]
-            verdict, vote_sum, confidence, best_safe_eval = ASTROSimilarityEngine.aggregate_votes(safe_evaluations)
-
-            vuln_evaluations = [
-                ASTROSimilarityEngine.evaluate_against_vulnerable_pattern(cand_dict, cand_acfg, v_ref)
-                for v_ref in vuln_refs_pool
-            ]
-            best_vuln_eval = max(vuln_evaluations, key=lambda x: x.get("sim_orig", 0)) if vuln_evaluations else None
-
-            if best_vuln_eval and best_vuln_eval.get("is_direct_pattern_match") and verdict != "SAFE":
-                verdict = "VULNERABLE"
-                confidence = max(confidence, best_vuln_eval.get("sim_orig", 0.85))
-
-            risk_score, severity = ASTROSimilarityEngine.calculate_risk_score(cand_fn.name, verdict, confidence, best_safe_eval)
-            remediation = ASTROSimilarityEngine.generate_remediation(cand_fn.name, best_safe_eval, cand_fn.signature)
-            localization = ASTROSimilarityEngine.localize_vulnerability(cand_dict)
-
-            if verdict == "VULNERABLE":
-                contract_is_vuln = True
-            if risk_score > max_risk:
-                max_risk = risk_score
-
-            fn_details.append({
-                "name": cand_fn.name,
-                "signature": cand_fn.signature,
-                "verdict": verdict,
-                "risk_score": risk_score,
-                "severity": severity,
-                "sim_orig": best_safe_eval.get("sim_orig") if best_safe_eval else 0,
-                "sim_patch": best_safe_eval.get("sim_patch") if best_safe_eval else 0,
-                "gain": best_safe_eval.get("delta_sim") if best_safe_eval else 0,
-                "pruning": cand_acfg.get("pruning_summary"),
-                "normalization": cand_acfg.get("normalization_summary"),
-                "localization": localization,
-                "remediation": remediation.get("recommended_guard")
-            })
-
-        t_elapsed = (time.perf_counter() - t_start) * 1000 # ms
-        total_time += t_elapsed
-
-        # Classification stats
-        if ground_truth_vuln:
-            if contract_is_vuln:
-                tp += 1
-                classification = "TP (True Positive)"
+        fn_rows = []
+        for fr in res["function_results"]:
+            truth = fn_labels.get(fr["function_name"])
+            pred = fr["verdict"]
+            if truth is None:
+                outcome = "UNLABELLED"; fl["unlabelled"] += 1
+            elif truth == "VULNERABLE":
+                outcome = "TP" if pred == "VULNERABLE" else "FN"
+            elif pred == "VULNERABLE":
+                outcome = "FP"
+            elif pred == "SAFE":
+                outcome = "TN"
             else:
-                fn += 1
-                classification = "FN (False Negative)"
+                outcome = "UNASSESSED"; fl["unassessed_safe"] += 1
+            if outcome in ("TP", "FP", "TN", "FN"):
+                fl[outcome.lower()] += 1
+            ref = fr.get("matched_audited_ref") or {}
+            fn_rows.append({"function": fr["function_name"], "truth": truth, "predicted": pred, "outcome": outcome,
+                            "sim_orig": ref.get("sim_orig"), "sim_patch": ref.get("sim_patch"),
+                            "reference": ref.get("ref_id"), "vote_sum": fr.get("vote_sum")})
+
+        truth_vuln = "VULNERABLE" in fn_labels.values()
+        exec_verdict = res["executive_summary"]["verdict"]
+        if truth_vuln:
+            key = "tp" if exec_verdict == "VULNERABLE" else "fn"
+        elif exec_verdict == "VULNERABLE":
+            key = "fp"
+        elif exec_verdict == "SAFE":
+            key = "tn"
         else:
-            if contract_is_vuln:
-                fp += 1
-                classification = "FP (False Positive)"
-            else:
-                tn += 1
-                classification = "TN (True Negative)"
+            key = "unassessed"  # safe contract with INCONCLUSIVE verdict: not counted as TN
+        c[key] += 1
+        rows.append({"contract": rel_path, "truth": "VULNERABLE" if truth_vuln else "SAFE",
+                     "predicted": res["executive_summary"]["verdict"], "outcome": key.upper(),
+                     "time_ms": round(ms, 2), "functions": fn_rows})
+        fn_txt = ", ".join(f"{r['function']}={r['predicted']}[{r['outcome']}]" for r in fn_rows)
+        print(f"[{key.upper()}] {rel_path:<50} {ms:6.1f} ms | {fn_txt}")
 
-        res = {
-            "name": label,
-            "ground_truth": "VULNERABLE" if ground_truth_vuln else "SAFE",
-            "predicted": "VULNERABLE" if contract_is_vuln else "SAFE",
-            "max_risk": max_risk,
-            "classification": classification,
-            "time_ms": round(t_elapsed, 2),
-            "functions": fn_details
-        }
-        results.append(res)
-        print(f"[{classification}] {label:<28} | GT: {'VULN' if ground_truth_vuln else 'SAFE':<4} | Pred: {'VULN' if contract_is_vuln else 'SAFE':<4} | Risk: {max_risk:>2} | Time: {t_elapsed:>6.1f} ms | Functions: {len(fn_details)}")
+    cm, fm = _metrics(c["tp"], c["fp"], c["tn"], c["fn"]), _metrics(fl["tp"], fl["fp"], fl["tn"], fl["fn"])
+    print("=" * 100)
+    print(f"CONTRACT level  TP={c['tp']} FP={c['fp']} TN={c['tn']} FN={c['fn']} unassessed-safe={c['unassessed']}  "
+          f"P={cm['precision']*100:.1f}% R={cm['recall']*100:.1f}% F1={cm['f1']*100:.1f}%")
+    print(f"FUNCTION level  TP={fl['tp']} FP={fl['fp']} TN={fl['tn']} FN={fl['fn']} "
+          f"unassessed-safe={fl['unassessed_safe']} unlabelled={fl['unlabelled']}  "
+          f"P={fm['precision']*100:.1f}% R={fm['recall']*100:.1f}% F1={fm['f1']*100:.1f}%")
+    print(f"Avg time: {total_ms/len(rows):.2f} ms / contract (in-process, includes JSON-free handler path)")
 
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
-    accuracy = (tp + tn) / (tp + tn + fp + fn) if (tp + tn + fp + fn) > 0 else 0.0
+    if out_path:
+        with open(out_path, 'w', encoding='utf-8') as f:
+            json.dump({"contract_level": {**c, **cm}, "function_level": {**fl, **fm},
+                       "avg_time_ms": total_ms / len(rows), "contracts": rows}, f, indent=2)
+        print(f"Saved to {out_path}")
 
-    print("="*80)
-    print("CLASSIFICATION PERFORMANCE SUMMARY:")
-    print(f"  Total Contracts: {len(results)}")
-    print(f"  True Positives (TP):  {tp}")
-    print(f"  True Negatives (TN):  {tn}")
-    print(f"  False Positives (FP): {fp}")
-    print(f"  False Negatives (FN): {fn}")
-    print(f"  Accuracy:             {accuracy*100:.2f}%")
-    print(f"  Precision:            {precision*100:.2f}%")
-    print(f"  Recall:               {recall*100:.2f}%")
-    print(f"  F1-Score:             {f1*100:.2f}%")
-    print(f"  Avg Inference Time:   {total_time/len(results):.2f} ms / contract")
-    print("="*80)
-
-    # Save detailed evaluation evidence to json inside docs folder
-    out_path = os.path.join(repo_root, 'docs', 'experiment_results.json')
-    with open(out_path, 'w', encoding='utf-8') as f:
-        json.dump({
-            "metrics": {
-                "tp": tp, "tn": tn, "fp": fp, "fn": fn,
-                "accuracy": accuracy, "precision": precision,
-                "recall": recall, "f1": f1,
-                "total_time_ms": total_time,
-                "avg_time_ms": total_time / len(results)
-            },
-            "contracts": results
-        }, f, indent=2)
-    print(f"Detailed experimental evidence saved to {out_path}")
 
 if __name__ == '__main__':
-    audit_all_contracts()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", help="optional JSON output path")
+    ap.add_argument("--labels", default="test_contracts/labels.json", help="labels file (e.g. test_contracts/labels_heldout.json)")
+    a = ap.parse_args()
+    run(a.out, a.labels)

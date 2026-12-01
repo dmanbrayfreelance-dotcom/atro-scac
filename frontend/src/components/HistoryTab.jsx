@@ -1,5 +1,6 @@
 import React from 'react';
-import { History, ShieldAlert, ShieldCheck, ArrowRight, FileCode } from 'lucide-react';
+import { History, ShieldAlert, ShieldCheck, ArrowRight, FileCode, Info } from 'lucide-react';
+import { isUnassessed, verdictLabel, AMBER_BADGE } from '../verdict';
 
 export default function HistoryTab({ history, onSelectScan }) {
   if (!history || history.length === 0) {
@@ -70,6 +71,8 @@ export default function HistoryTab({ history, onSelectScan }) {
                         className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase border ${
                           isVuln
                             ? 'bg-pink-500/20 text-pink-300 border-pink-500/40'
+                            : isUnassessed(exec.verdict)
+                            ? AMBER_BADGE
                             : 'bg-purple-500/20 text-purple-200 border-purple-500/40'
                         }`}
                       >
@@ -77,6 +80,11 @@ export default function HistoryTab({ history, onSelectScan }) {
                           <>
                             <ShieldAlert className="w-3 h-3 text-pink-400" />
                             <span>Vulnerable</span>
+                          </>
+                        ) : isUnassessed(exec.verdict) ? (
+                          <>
+                            <Info className="w-3 h-3 text-amber-300" />
+                            <span>{verdictLabel(exec.verdict)}</span>
                           </>
                         ) : (
                           <>
