@@ -1,0 +1,185 @@
+{
+  "_doc": "SmartBugs-curated dataset/access_control (commit 230e649123477eff332742a59a1c7cc6dc286cab, Apache-2.0). Labels built ONLY from the dataset's inline '<yes> <report> ACCESS_CONTROL' annotations, before any ASTRO run on these files. VULNERABLE = confirmed by the dataset; SAFE_ASSUMED = not annotated (assumed negative, NOT confirmed). Function boundaries from the ANTLR4 grammar parse tree. Never used for design or tuning.",
+  "confirmed_positive_functions": 21,
+  "assumed_negative_functions": 96,
+  "confirmed_negative_functions": 0,
+  "annotation_notes": {},
+  "overlap_check": {
+    "method": "exact token sequence or token-set Jaccard >= 0.8 against all reference sources and all other bundled test/sample contracts",
+    "overlaps": [
+      {
+        "smartbugs": "incorrect_constructor_name1.sol::withdraw",
+        "other": "test:heldout2_member_bank.sol::emergencyWithdraw",
+        "exact": false,
+        "jaccard": 0.8
+      },
+      {
+        "smartbugs": "incorrect_constructor_name2.sol::withdraw",
+        "other": "test:heldout2_member_bank.sol::emergencyWithdraw",
+        "exact": false,
+        "jaccard": 0.8
+      },
+      {
+        "smartbugs": "incorrect_constructor_name3.sol::withdraw",
+        "other": "test:heldout2_member_bank.sol::emergencyWithdraw",
+        "exact": false,
+        "jaccard": 0.8
+      }
+    ]
+  },
+  "contracts": {
+    "test_contracts/smartbugs_access_control/FibonacciBalance.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "withdraw": "VULNERABLE",
+      "<fallback>": "VULNERABLE",
+      "setStart": "SAFE_ASSUMED",
+      "setFibonacci": "SAFE_ASSUMED",
+      "fibonacci": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/arbitrary_location_write_simple.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "<fallback>": "SAFE_ASSUMED",
+      "PushBonusCode": "SAFE_ASSUMED",
+      "PopBonusCode": "VULNERABLE",
+      "UpdateBonusCodeAt": "SAFE_ASSUMED",
+      "Destroy": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/incorrect_constructor_name1.sol": {
+      "IamMissing": "VULNERABLE",
+      "<fallback>": "SAFE_ASSUMED",
+      "withdraw": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/incorrect_constructor_name2.sol": {
+      "missing": "VULNERABLE",
+      "<fallback>": "SAFE_ASSUMED",
+      "withdraw": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/incorrect_constructor_name3.sol": {
+      "Constructor": "VULNERABLE",
+      "<fallback>": "SAFE_ASSUMED",
+      "withdraw": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/mapping_write.sol": {
+      "set": "VULNERABLE",
+      "get": "SAFE_ASSUMED",
+      "withdraw": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/multiowned_vulnerable.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "newOwner": "VULNERABLE",
+      "deleteOwner": "SAFE_ASSUMED",
+      "withdrawAll": "SAFE_ASSUMED",
+      "<fallback>": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/mycontract.sol": {
+      "MyContract": "SAFE_ASSUMED",
+      "sendTo": "VULNERABLE"
+    },
+    "test_contracts/smartbugs_access_control/parity_wallet_bug_1.sol": {
+      "revoke": "SAFE_ASSUMED",
+      "changeOwner": "SAFE_ASSUMED",
+      "addOwner": "SAFE_ASSUMED",
+      "removeOwner": "SAFE_ASSUMED",
+      "changeRequirement": "SAFE_ASSUMED",
+      "isOwner": "SAFE_ASSUMED",
+      "hasConfirmed": "SAFE_ASSUMED",
+      "setDailyLimit": "SAFE_ASSUMED",
+      "execute": "SAFE_ASSUMED",
+      "confirm": "SAFE_ASSUMED",
+      "<fallback>": "VULNERABLE",
+      "initMultiowned": "SAFE_ASSUMED",
+      "getOwner": "SAFE_ASSUMED",
+      "initDaylimit": "SAFE_ASSUMED",
+      "resetSpentToday": "SAFE_ASSUMED",
+      "initWallet": "VULNERABLE",
+      "kill": "SAFE_ASSUMED",
+      "create": "SAFE_ASSUMED",
+      "confirmAndCheck": "SAFE_ASSUMED",
+      "reorganizeOwners": "SAFE_ASSUMED",
+      "underLimit": "SAFE_ASSUMED",
+      "today": "SAFE_ASSUMED",
+      "clearPending": "SAFE_ASSUMED",
+      "Wallet": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/parity_wallet_bug_2.sol": {
+      "revoke": "SAFE_ASSUMED",
+      "changeOwner": "SAFE_ASSUMED",
+      "addOwner": "SAFE_ASSUMED",
+      "removeOwner": "SAFE_ASSUMED",
+      "changeRequirement": "SAFE_ASSUMED",
+      "isOwner": "SAFE_ASSUMED",
+      "hasConfirmed": "SAFE_ASSUMED",
+      "setDailyLimit": "SAFE_ASSUMED",
+      "execute": "SAFE_ASSUMED",
+      "confirm": "SAFE_ASSUMED",
+      "<fallback>": "SAFE_ASSUMED",
+      "initMultiowned": "SAFE_ASSUMED",
+      "getOwner": "SAFE_ASSUMED",
+      "initDaylimit": "SAFE_ASSUMED",
+      "resetSpentToday": "SAFE_ASSUMED",
+      "initWallet": "VULNERABLE",
+      "kill": "VULNERABLE",
+      "create": "SAFE_ASSUMED",
+      "confirmAndCheck": "SAFE_ASSUMED",
+      "reorganizeOwners": "SAFE_ASSUMED",
+      "underLimit": "SAFE_ASSUMED",
+      "today": "SAFE_ASSUMED",
+      "clearPending": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/phishable.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "<fallback>": "SAFE_ASSUMED",
+      "withdrawAll": "VULNERABLE"
+    },
+    "test_contracts/smartbugs_access_control/proxy.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "forward": "VULNERABLE"
+    },
+    "test_contracts/smartbugs_access_control/rubixi.sol": {
+      "DynamicPyramid": "VULNERABLE",
+      "<fallback>": "SAFE_ASSUMED",
+      "init": "SAFE_ASSUMED",
+      "addPayout": "SAFE_ASSUMED",
+      "collectAllFees": "SAFE_ASSUMED",
+      "collectFeesInEther": "SAFE_ASSUMED",
+      "collectPercentOfFees": "SAFE_ASSUMED",
+      "changeOwner": "SAFE_ASSUMED",
+      "changeMultiplier": "SAFE_ASSUMED",
+      "changeFeePercentage": "SAFE_ASSUMED",
+      "currentMultiplier": "SAFE_ASSUMED",
+      "currentFeePercentage": "SAFE_ASSUMED",
+      "currentPyramidBalanceApproximately": "SAFE_ASSUMED",
+      "nextPayoutWhenPyramidBalanceTotalsApproximately": "SAFE_ASSUMED",
+      "feesSeperateFromBalanceApproximately": "SAFE_ASSUMED",
+      "totalParticipants": "SAFE_ASSUMED",
+      "numberOfParticipantsWaitingForPayout": "SAFE_ASSUMED",
+      "participantDetails": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/simple_suicide.sol": {
+      "sudicideAnyone": "VULNERABLE"
+    },
+    "test_contracts/smartbugs_access_control/unprotected0.sol": {
+      "Unprotected": "SAFE_ASSUMED",
+      "changeOwner": "VULNERABLE"
+    },
+    "test_contracts/smartbugs_access_control/wallet_02_refund_nosub.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "deposit": "SAFE_ASSUMED",
+      "withdraw": "SAFE_ASSUMED",
+      "refund": "VULNERABLE",
+      "migrateTo": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/wallet_03_wrong_constructor.sol": {
+      "initWallet": "VULNERABLE",
+      "deposit": "SAFE_ASSUMED",
+      "withdraw": "SAFE_ASSUMED",
+      "migrateTo": "SAFE_ASSUMED"
+    },
+    "test_contracts/smartbugs_access_control/wallet_04_confused_sign.sol": {
+      "constructor": "SAFE_ASSUMED",
+      "deposit": "SAFE_ASSUMED",
+      "withdraw": "VULNERABLE",
+      "migrateTo": "SAFE_ASSUMED"
+    }
+  }
+}

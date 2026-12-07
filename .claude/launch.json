@@ -4,13 +4,13 @@
     {
       "name": "astro-backend",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["backend/main.py"],
+      "runtimeArgs": ["Codes/backend/main.py"],
       "port": 8000
     },
     {
       "name": "astro-frontend-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": ["--prefix", "Codes/frontend", "run", "dev", "--", "--port", "5173", "--strictPort"],
       "port": 5173
     }
   ]

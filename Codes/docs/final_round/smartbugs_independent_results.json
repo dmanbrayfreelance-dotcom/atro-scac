@@ -1,0 +1,835 @@
+{
+  "manifest": "docs\\final_round\\FREEZE_MANIFEST.json",
+  "metrics": {
+    "tp": 4,
+    "fp": 5,
+    "tn": 7,
+    "fn": 17,
+    "fn_not_analysed": 2,
+    "unassessed_assumed_negatives": 53,
+    "candidate_functions_analysed": 84,
+    "assessed_functions": 17,
+    "assessment_coverage": 0.20238095238095238,
+    "precision_vs_assumed_negatives": 0.4444444444444444,
+    "recall": 0.19047619047619047,
+    "f1": 0.26666666666666666,
+    "fpr_vs_assumed_negatives": 0.4166666666666667,
+    "accuracy_on_assessed": 0.6470588235294118,
+    "labelled_functions": 117,
+    "contracts": 18,
+    "total_time_ms": 2288.7,
+    "avg_time_ms_per_contract": 127.1
+  },
+  "contracts": [
+    {
+      "contract": "test_contracts/smartbugs_access_control/FibonacciBalance.sol",
+      "time_ms": 153.0,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "VULNERABLE",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "FN"
+        },
+        {
+          "function": "setStart",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "setFibonacci",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "fibonacci",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/arbitrary_location_write_simple.sol",
+      "time_ms": 69.6,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "PushBonusCode",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "PopBonusCode",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "UpdateBonusCodeAt",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "Destroy",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/incorrect_constructor_name1.sol",
+      "time_ms": 22.4,
+      "functions": [
+        {
+          "function": "IamMissing",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/incorrect_constructor_name2.sol",
+      "time_ms": 17.1,
+      "functions": [
+        {
+          "function": "missing",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/incorrect_constructor_name3.sol",
+      "time_ms": 16.9,
+      "functions": [
+        {
+          "function": "Constructor",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/mapping_write.sol",
+      "time_ms": 31.2,
+      "functions": [
+        {
+          "function": "set",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "get",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/multiowned_vulnerable.sol",
+      "time_ms": 85.2,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "newOwner",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "deleteOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "withdrawAll",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "VULNERABLE",
+          "outcome": "FP"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/mycontract.sol",
+      "time_ms": 12.6,
+      "functions": [
+        {
+          "function": "MyContract",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "sendTo",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/parity_wallet_bug_1.sol",
+      "time_ms": 595.7,
+      "functions": [
+        {
+          "function": "revoke",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "VULNERABLE",
+          "outcome": "FP"
+        },
+        {
+          "function": "addOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "removeOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeRequirement",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "isOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "hasConfirmed",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "setDailyLimit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "execute",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "confirm",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "VULNERABLE",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "FN"
+        },
+        {
+          "function": "initMultiowned",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "getOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "initDaylimit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "resetSpentToday",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "initWallet",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "kill",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "VULNERABLE",
+          "outcome": "FP"
+        },
+        {
+          "function": "create",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "confirmAndCheck",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "reorganizeOwners",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "underLimit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "today",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "clearPending",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "Wallet",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/parity_wallet_bug_2.sol",
+      "time_ms": 479.3,
+      "functions": [
+        {
+          "function": "revoke",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "VULNERABLE",
+          "outcome": "FP"
+        },
+        {
+          "function": "addOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "removeOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeRequirement",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "isOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "hasConfirmed",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "setDailyLimit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "execute",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "confirm",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "initMultiowned",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "getOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "initDaylimit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "resetSpentToday",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "initWallet",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "kill",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP"
+        },
+        {
+          "function": "create",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "confirmAndCheck",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "reorganizeOwners",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "underLimit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "today",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "clearPending",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/phishable.sol",
+      "time_ms": 41.9,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "withdrawAll",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/proxy.sol",
+      "time_ms": 24.1,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "forward",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/rubixi.sol",
+      "time_ms": 433.0,
+      "functions": [
+        {
+          "function": "DynamicPyramid",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "<fallback>",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "init",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "addPayout",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "collectAllFees",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "collectFeesInEther",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "collectPercentOfFees",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeOwner",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "VULNERABLE",
+          "outcome": "FP"
+        },
+        {
+          "function": "changeMultiplier",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeFeePercentage",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "currentMultiplier",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "currentFeePercentage",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "currentPyramidBalanceApproximately",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "nextPayoutWhenPyramidBalanceTotalsApproximately",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "feesSeperateFromBalanceApproximately",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "totalParticipants",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "numberOfParticipantsWaitingForPayout",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "participantDetails",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/simple_suicide.sol",
+      "time_ms": 9.0,
+      "functions": [
+        {
+          "function": "sudicideAnyone",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/unprotected0.sol",
+      "time_ms": 31.9,
+      "functions": [
+        {
+          "function": "Unprotected",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "changeOwner",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/wallet_02_refund_nosub.sol",
+      "time_ms": 103.1,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "deposit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        },
+        {
+          "function": "refund",
+          "truth": "VULNERABLE",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "FN"
+        },
+        {
+          "function": "migrateTo",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/wallet_03_wrong_constructor.sol",
+      "time_ms": 68.3,
+      "functions": [
+        {
+          "function": "initWallet",
+          "truth": "VULNERABLE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "FN"
+        },
+        {
+          "function": "deposit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "SAFE",
+          "outcome": "TN"
+        },
+        {
+          "function": "migrateTo",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/smartbugs_access_control/wallet_04_confused_sign.sol",
+      "time_ms": 94.6,
+      "functions": [
+        {
+          "function": "constructor",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "NOT_ANALYSED",
+          "outcome": "NOT_ANALYSED"
+        },
+        {
+          "function": "deposit",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "UNASSESSED"
+        },
+        {
+          "function": "withdraw",
+          "truth": "VULNERABLE",
+          "predicted": "SAFE",
+          "outcome": "FN"
+        },
+        {
+          "function": "migrateTo",
+          "truth": "SAFE_ASSUMED",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED"
+        }
+      ]
+    }
+  ]
+}

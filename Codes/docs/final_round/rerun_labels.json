@@ -1,0 +1,471 @@
+{
+  "contract_level": {
+    "tp": 8,
+    "fp": 0,
+    "tn": 3,
+    "fn": 0,
+    "unassessed": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "function_level": {
+    "tp": 9,
+    "fp": 0,
+    "tn": 15,
+    "fn": 0,
+    "unassessed_safe": 7,
+    "unlabelled": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "avg_time_ms": 50.7626933317321,
+  "contracts": [
+    {
+      "contract": "data/samples/vuln_roi_transfer_ownership.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 221.21,
+      "functions": [
+        {
+          "function": "invest",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        },
+        {
+          "function": "transferOwnership",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.7938,
+          "sim_patch": 0.9615,
+          "reference": "ref-oz-transferOwnership-01",
+          "vote_sum": 3
+        },
+        {
+          "function": "claimRewards",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        }
+      ]
+    },
+    {
+      "contract": "data/samples/vuln_transfer_any_erc20.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 44.62,
+      "functions": [
+        {
+          "function": "transferAnyERC20Token",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.6728,
+          "sim_patch": 0.9226,
+          "reference": "ref-safe-rescue-token-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "setAdmin",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.943,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-accesscontrol-setrole-01",
+          "vote_sum": -3
+        }
+      ]
+    },
+    {
+      "contract": "data/samples/vuln_unprotected_withdraw.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 61.62,
+      "functions": [
+        {
+          "function": "withdraw",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.7558,
+          "sim_patch": 0.9446,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": 1
+        },
+        {
+          "function": "setOwner",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9733,
+          "sim_patch": 0.0,
+          "reference": "ref-solmate-transferOwnership-02",
+          "vote_sum": -1
+        }
+      ]
+    },
+    {
+      "contract": "data/samples/safe_ownable_vault.sol",
+      "truth": "SAFE",
+      "predicted": "SAFE",
+      "outcome": "TN",
+      "time_ms": 62.41,
+      "functions": [
+        {
+          "function": "transferOwnership",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9704,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-transferOwnership-01",
+          "vote_sum": -3
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 1.0,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "setFee",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.983,
+          "sim_patch": 0.0,
+          "reference": "ref-defi-setfee-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "pause",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9489,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-pause-01",
+          "vote_sum": -1
+        }
+      ]
+    },
+    {
+      "contract": "data/samples/safe_access_control_token.sol",
+      "truth": "SAFE",
+      "predicted": "INCONCLUSIVE",
+      "outcome": "UNASSESSED",
+      "time_ms": 82.01,
+      "functions": [
+        {
+          "function": "mint",
+          "truth": "SAFE",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "UNASSESSED",
+          "sim_orig": 0.7552,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-mint-01",
+          "vote_sum": 0
+        },
+        {
+          "function": "setRole",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.8258,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-accesscontrol-setrole-01",
+          "vote_sum": -1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/missing_msg_sender_check.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 19.17,
+      "functions": [
+        {
+          "function": "transferOwnership",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.7932,
+          "sim_patch": 0.961,
+          "reference": "ref-oz-transferOwnership-01",
+          "vote_sum": 3
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/mixed_escrow_contract.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 47.33,
+      "functions": [
+        {
+          "function": "releaseToSeller",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.97,
+          "sim_patch": 0.0,
+          "reference": "ref-synth-escrow-release-01",
+          "vote_sum": -1
+        },
+        {
+          "function": "refundToBuyer",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.8643,
+          "sim_patch": 0.9723,
+          "reference": "ref-synth-escrow-refund-01",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/protected_inline_if_revert.sol",
+      "truth": "SAFE",
+      "predicted": "INCONCLUSIVE",
+      "outcome": "UNASSESSED",
+      "time_ms": 26.54,
+      "functions": [
+        {
+          "function": "setQuorumThreshold",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/protected_modifier_vault.sol",
+      "truth": "SAFE",
+      "predicted": "INCONCLUSIVE",
+      "outcome": "UNASSESSED",
+      "time_ms": 48.62,
+      "functions": [
+        {
+          "function": "setPaused",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9214,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-pause-01",
+          "vote_sum": -3
+        },
+        {
+          "function": "transferOwnership",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9517,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-transferOwnership-01",
+          "vote_sum": -3
+        },
+        {
+          "function": "withdrawFunds",
+          "truth": "SAFE",
+          "predicted": "INCONCLUSIVE",
+          "outcome": "UNASSESSED",
+          "sim_orig": 0.78,
+          "sim_patch": 0.0,
+          "reference": "ref-synth-withdraw-to-01",
+          "vote_sum": 0
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/unprotected_mint_and_fee.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 19.73,
+      "functions": [
+        {
+          "function": "mint",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.644,
+          "sim_patch": 0.9005,
+          "reference": "ref-real-oz493-mint",
+          "vote_sum": 1
+        },
+        {
+          "function": "setFee",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.816,
+          "sim_patch": 0.98,
+          "reference": "ref-defi-setfee-01",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/unprotected_treasury_drain.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 22.09,
+      "functions": [
+        {
+          "function": "deposit",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.984,
+          "sim_patch": 0.0,
+          "reference": "ref-real-weth9-deposit",
+          "vote_sum": -1
+        },
+        {
+          "function": "withdraw",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.8796,
+          "sim_patch": 0.9946,
+          "reference": "ref-synth-withdraw-to-01",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/edge_modifier_if_revert.sol",
+      "truth": "SAFE",
+      "predicted": "SAFE",
+      "outcome": "TN",
+      "time_ms": 29.93,
+      "functions": [
+        {
+          "function": "transferOwnership",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9506,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-transferOwnership-01",
+          "vote_sum": -3
+        },
+        {
+          "function": "withdraw",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.9429,
+          "sim_patch": 0.0,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": -1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/edge_balance_check_drain.sol",
+      "truth": "VULNERABLE",
+      "predicted": "VULNERABLE",
+      "outcome": "TP",
+      "time_ms": 26.49,
+      "functions": [
+        {
+          "function": "emergencyWithdraw",
+          "truth": "VULNERABLE",
+          "predicted": "VULNERABLE",
+          "outcome": "TP",
+          "sim_orig": 0.6482,
+          "sim_patch": 0.8237,
+          "reference": "ref-oz-withdraw-01",
+          "vote_sum": 1
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/edge_user_functions.sol",
+      "truth": "SAFE",
+      "predicted": "INCONCLUSIVE",
+      "outcome": "UNASSESSED",
+      "time_ms": 33.9,
+      "functions": [
+        {
+          "function": "deposit",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.984,
+          "sim_patch": 0.0,
+          "reference": "ref-real-weth9-deposit",
+          "vote_sum": -1
+        },
+        {
+          "function": "vote",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        },
+        {
+          "function": "claimRefund",
+          "truth": "SAFE",
+          "predicted": "INSUFFICIENT_REFERENCE",
+          "outcome": "UNASSESSED",
+          "sim_orig": null,
+          "sim_patch": null,
+          "reference": null,
+          "vote_sum": 0
+        }
+      ]
+    },
+    {
+      "contract": "test_contracts/edge_helper_guard.sol",
+      "truth": "SAFE",
+      "predicted": "SAFE",
+      "outcome": "TN",
+      "time_ms": 15.77,
+      "functions": [
+        {
+          "function": "setFee",
+          "truth": "SAFE",
+          "predicted": "SAFE",
+          "outcome": "TN",
+          "sim_orig": 0.8056,
+          "sim_patch": 0.0,
+          "reference": "ref-defi-setfee-01",
+          "vote_sum": -1
+        }
+      ]
+    }
+  ]
+}

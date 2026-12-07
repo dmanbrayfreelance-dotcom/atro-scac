@@ -1,0 +1,35 @@
+{
+  "thresholds": {
+    "ALPHA_THRESHOLD": 0.8,
+    "EDGE_WEIGHT": 0.2
+  },
+  "reference_count": 31,
+  "files": {
+    "backend/extractor.py": "fb3aa0653ea0ef37e5c5638a65c30b8412be4dc7993fc409932fa83f78c2c81f",
+    "backend/graph_builder.py": "959929846229dee06149cd8a6abfcc6c8baa089c0cdfb051b5f94330a0bf48e7",
+    "backend/main.py": "5a989e35c6ae87c361b39dbc89ee467b9bb165955cf5040d2091ce428ed42cd2",
+    "backend/similarity_engine.py": "0f6bac5056dfb3df1cc003150c1d6f968333620e69aaaa01c6174547a3b05c06",
+    "backend/storage.py": "6d28a1fef75620dd6b99e4a55ae4a411d09b4970e941cb1a105ab1b9d5a579a9",
+    "data/audited_db/reference_contracts.json": "dca27beaf8c38c0c2e73db2473bec29c632595968f5ab36071067a2a6c291400",
+    "test_contracts/labels_smartbugs.json": "59107c01b26ef7fe97e17ec6e9390f4566b11df088634fc12ce3bfaa912266fa",
+    "test_contracts/smartbugs_access_control/FibonacciBalance.sol": "784009c0758940079bd3a7402a3acdf60e3a9a659012e19b0aa21dbc9c0a35ab",
+    "test_contracts/smartbugs_access_control/arbitrary_location_write_simple.sol": "bbbdb5367463fd3d1e11b2c569695d8b4734e3f88fcf937a34469a23121b01ab",
+    "test_contracts/smartbugs_access_control/incorrect_constructor_name1.sol": "d918731cebddf34ad385dd799691237e0ec1aab09f34ce7eb6bbe83ec86cd8c8",
+    "test_contracts/smartbugs_access_control/incorrect_constructor_name2.sol": "d210fc21c6fdf273cfe2af52408b09ec82df89ebdea554b0c6356ad8b5d8796d",
+    "test_contracts/smartbugs_access_control/incorrect_constructor_name3.sol": "a1a505f4d25449a4a566b9a84b8c51ecdc2cbe768f9d1f041900d90a530807a6",
+    "test_contracts/smartbugs_access_control/mapping_write.sol": "a4c6ab0924feb97c929511f65e9f86a82ca5efa307aa29dcae69a21d2fc0fbd6",
+    "test_contracts/smartbugs_access_control/multiowned_vulnerable.sol": "ee0df823e630dd8fc538222bfb82ad97fd563b9f1185e3eba3d02dfefd812fc6",
+    "test_contracts/smartbugs_access_control/mycontract.sol": "5bdf79f5c7565c26dfe7437e94c354a6d6b2d353101f6d4dbe0ce8a36c4e1df1",
+    "test_contracts/smartbugs_access_control/parity_wallet_bug_1.sol": "ca6d797c809ab8f67d8833e1208a16d7f284307ed0418fdd29a171d0b6e7cec9",
+    "test_contracts/smartbugs_access_control/parity_wallet_bug_2.sol": "3026bd9ff80d0a4b7d166c0d4d2aad07063d05a67e3df9267d9580933d1a529e",
+    "test_contracts/smartbugs_access_control/phishable.sol": "8525b9c841c6378acc4771ef8e5139aee074c1b508b68f1129120b4d19b79e8a",
+    "test_contracts/smartbugs_access_control/proxy.sol": "3016dcfca8050200ae9e64d9bfced9bfb6cb106268c10d714aa13d386c1d1e11",
+    "test_contracts/smartbugs_access_control/rubixi.sol": "a4c33aa1b035feff8e114e5afab6a15e524636d4ea4660459d3b5909272eabed",
+    "test_contracts/smartbugs_access_control/simple_suicide.sol": "07ab4f0b502c4d91859f2446f4dd3edf8330000c9e21ddb9940bb70580526300",
+    "test_contracts/smartbugs_access_control/unprotected0.sol": "8cfc8702a1a0afe407c2ea83e0c48e97909f66af1955ee5e1321f1dc2818a045",
+    "test_contracts/smartbugs_access_control/wallet_02_refund_nosub.sol": "3bf849eea5a234dcf2755aa526f934b3edfa560ee7eac3d70385887e3bc6ff79",
+    "test_contracts/smartbugs_access_control/wallet_03_wrong_constructor.sol": "6f5e18f2dbfb404c4bece60b475d17bd49d66ad3da34cffee8a47f7326ae0aa9",
+    "test_contracts/smartbugs_access_control/wallet_04_confused_sign.sol": "5ec3d85c76b1f1a15ec1295085087f1d969742bdc2aaf9c6fb1a79bfffa8735d"
+  },
+  "frozen_at": "2026-12-07 15:42:00"
+}
