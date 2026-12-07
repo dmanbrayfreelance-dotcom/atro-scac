@@ -31,6 +31,7 @@ It is a **simplified and functionally enhanced implementation of the ASTRO metho
 18. [Installation and execution](#18-installation-and-execution)
 19. [Final submission readiness](#19-final-submission-readiness)
 20. [Audit date and execution time](#20-audit-date-and-execution-time)
+21. [Project explanation document (Tinglish)](#21-project-explanation-document-tinglish)
 
 ---
 
@@ -461,4 +462,11 @@ python Codes/backend/storage.py --rebuild-refs   # rebuild reference ACFGs
 * **Final submission audit / freeze verification:** started 16:30:43, verification finished 16:34 (local clock), about 4 minutes, inside the approved 15–25 minutes. Re-verified: 62 pytest passed, frontend build OK, SmartBugs metrics reconciled from raw predictions (no metric changed; one FP-list wording corrected and the denominator table added), 14 screenshots + 5 diagrams (SVG+PNG) present, abstract/paper/historical results unchanged (git R100 renames), no secrets, `git fetch`: 0 incoming / 0 outgoing.
 * **First round (earlier the same day):** about 10 minutes.
 * **Environment:** Windows 11, Python 3.10.0, Node 24.17.0, Microsoft Edge (headless, via Playwright). Port 8000 belongs to an unrelated local application, which was left running; live tests used port 8765.
-* **Data safety:** `history.json` and the reference DB were backed up and restored after test runs. Historical results and the 14 earlier reports are unchanged. **Nothing has been committed, pushed or deployed.**
+* **Data safety:** `history.json` and the reference DB were backed up and restored after test runs. Historical results and the 14 earlier reports are unchanged. Nothing was committed, pushed or deployed during that round; the final commit `3bff0e1` was pushed afterwards with approval (live deployments not yet updated).
+
+## 21. Project explanation document (Tinglish)
+
+* **File:** [`Final Document/Complete_Project_Explanation_Tinglish.docx`](Final%20Document/Complete_Project_Explanation_Tinglish.docx). **10 pages** (A4, verified in Microsoft Word), with page numbers.
+* **Purpose:** a simple Tinglish (Telugu in English letters, technical terms in English) explanation of the whole project, so the student can understand it and explain it confidently in project reviews and the viva.
+* **Topics (one per page):** 1 introduction, problem and applications; 2 abstract, objectives, existing and proposed system; 3 architecture and input-to-output workflow; 4 parsing, extraction, ACFG construction, pruning and normalization; 5 Hungarian algorithm, Sim_orig/Sim_patch, Eq. 1 voting, risk, severity and verdicts; 6 application features; 7 base paper vs our project; 8 the 13 verified enhancements (4 algorithmic, 9 functional/usability); 9 verified results, SmartBugs metrics with denominators, why the paper comparison is not valid, advantages, limitations and future scope; 10 fifteen viva questions with answers.
+* **Figures:** the system architecture diagram and 4 genuine screenshots (02, 03, 05, 07). All numbers come from this README; no new results.
